@@ -1,0 +1,29 @@
+{
+  "name": "smart-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-simulator": "node scripts/prepare-simulator.mjs",
+    "predev": "npm run prepare-simulator",
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "npm run prepare-simulator",
+    "typecheck:sim": "tsc -p circuit-simulator/tsconfig.json --noEmit",
+    "build": "npm run typecheck:sim && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:sim": "npm --prefix circuit-simulator test"
+  },
+  "dependencies": {
+    "@o.z/ngspice-wasm": "0.0.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "playwright-core": "^1.56.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1"
+  }
+}

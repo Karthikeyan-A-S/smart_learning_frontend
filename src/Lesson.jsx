@@ -1,0 +1,35 @@
+import {useState,useMemo} from 'react';
+import {BookOpen, Activity} from 'lucide-react';
+import {Diagram,Plot,Values,Launch,Notice,inspect} from './Simulation';
+import {pdfValues} from './pdfValues';
+export function SourceImage({fig}){
+  return <figure><img className="source-img" src={'/api'+fig.image_url} alt={fig.caption}/><figcaption>{fig.caption} · PDF page {fig.page}</figcaption></figure>
+}
+function Figures({experiment,onLaunch}){
+  const circuits=experiment.figures.filter(f=>f.kind==='circuit'),graphs=experiment.figures.filter(f=>f.kind==='graph');
+  const [cid,setCid]=useState(circuits.find(f=>f.id===experiment.figure_ref)?.id || circuits[0]?.id);
+  const [gid,setGid]=useState(graphs.find(f=>f.id===experiment.figure_ref)?.id || graphs[0]?.id);
+  const [choice,choose]=useState(null);
+  const c=circuits.find(f=>f.id===cid), g=graphs.find(f=>f.id===gid);
+  const {ready,reason}=useMemo(()=>inspect(circuits.length===1
+    ? pdfValues(c?.netlist,experiment.text,c?.component_labels) : c?.netlist),[c,circuits.length,experiment.text]);
+  // Generic captions do not establish that the PDF axes match the transient probe.
+  const match=circuits.length===1 && /voltage|vout/i.test(g?.caption || '') && /\btime\b|\btransient\b/i.test(g?.caption || '');
+  const tab=choice || (ready && (!g || match)?'simulation':'pdf');
+  return <div className="figuregrid">{c && <section className="card"><div className="cardhead"><h3>Circuit diagram</h3>{ready && <Launch net={ready} onLaunch={onLaunch}/>}</div>
+    {circuits.length>1 && <select aria-label="Circuit figure" value={cid} onChange={e=>{setCid(e.target.value);choose(null)}}>{circuits.map(f=><option key={f.id} value={f.id}>{f.caption} · p. {f.page}</option>)}</select>}
+    {ready?<Diagram net={ready}/>:<SourceImage fig={c}/>}
+    {!ready && <Notice>{reason}</Notice>}
+    {ready && <details><summary>Original PDF figure</summary><SourceImage fig={c}/></details>}
+    <details><summary>Component values</summary><Values net={ready || c.netlist?.candidate}/>{c.assumptions?.map(a=><p key={a}>{a}</p>)}</details>
+  </section>}
+  {(g || ready) && <section className="card"><div className="cardhead"><h3>Graph</h3><Activity size={18}/></div>
+    <div className="tabs">{ready && <button aria-pressed={tab==='simulation'} onClick={()=>choose('simulation')}>Simulation</button>}{g && <button aria-pressed={tab==='pdf'} onClick={()=>choose('pdf')}>PDF graph</button>}</div>
+    <div className="tabpanel" key={tab}>{tab==='simulation' && ready ? <Plot net={ready}/> : g && <>{graphs.length>1 && <select aria-label="PDF graph" value={gid} onChange={e=>{setGid(e.target.value);choose(null)}}>{graphs.map(f=><option key={f.id} value={f.id}>{f.caption} · p. {f.page}</option>)}</select>}<SourceImage fig={g}/></>}</div>
+  </section>}</div>
+}
+export default function Lesson({exp,onLaunch}){
+  const l=exp.lesson;
+  return <div className="lessonview"><div className="breadcrumb"><BookOpen size={15}/> Experiment lesson</div><h1>{l.title}</h1><div className="lessontext"><h2>{l.opening_question}</h2><p>{l.big_idea.join(' ')}</p><div className="try"><b>Try this</b><p>{l.action}</p><b>Watch for</b><p>{l.watch_for}</p></div></div>
+    <Figures experiment={exp} onLaunch={onLaunch}/><div className="lessontext"><p>{l.why_it_happens}</p><h3>Predict</h3><p>{l.prediction_question}</p><h3>Where it’s used</h3><p>{l.where_its_used}</p></div></div>
+}
