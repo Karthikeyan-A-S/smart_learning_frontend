@@ -1,5 +1,5 @@
 import ImageQueue from './ImageQueue';
-import {CircuitLibrary,SavedCircuits} from './SavedCircuits';
+import {SavedCircuits} from './SavedCircuits';
 import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Activity,BookOpen,ChevronDown,CircuitBoard,Cpu,FileText,FolderOpen,Upload,ArrowLeft,Menu,X,ArrowUpRight,Layers,LoaderCircle} from 'lucide-react';
@@ -7,6 +7,7 @@ import Lesson,{Figures} from './Lesson';
 import {Notice} from './Simulation';
 import {Sparkles,Pencil,Trash2,ChevronLeft,ChevronRight} from 'lucide-react';
 import './style.css';
+import Portal from './Portal';
 
 function entryTitle(exp,i,entries){
   const circuit=exp.figures.find(f=>f.kind==='circuit');
@@ -85,7 +86,7 @@ function LessonControls({job,index,current,picker,provider,apply}){
     })}</div>}
     {exp.source_section && !draft && <div className="source-help">
       <p>No circuit was detected in the PDF. Read the original pages below, write a lesson, or add a drawing to trace as a separate diagram.</p>
-      <label className="secondary">{busy==='attach'?'Tracing image…':'Add circuit image'}
+      <label className="secondary">{busy==='attach'?'Tracing image...':'Add circuit image'}
         <input aria-label="Add circuit image" type="file" disabled={!!busy} accept="image/png,image/jpeg" onChange={attach}/>
       </label>
     </div>}
@@ -105,10 +106,10 @@ function LessonControls({job,index,current,picker,provider,apply}){
   </section>
 }
 
-const KEY='circuit-lab.library.v1';
+
 const getHash=()=>location.hash.slice(1) || 'pdf';
 const cleanName=name=>name.trim().replace(/\.pdf$/i,'').trim() || 'Untitled experiment';
-function historyItems(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.filter(x=>x.id && x.name).map(x=>({...x,name:cleanName(x.name)})):[]}catch{return []}}
+
 async function request(path,options){
   const response=await fetch('/api'+path,options);
   let data;try{data=await response.json()}catch{throw Error('The lab backend is unavailable. Check the connection and try again.')}
@@ -132,11 +133,11 @@ function Hero({image}){
   return <section className="hero"><div><div className="heroicon">{image?<CircuitBoard/>:<BookOpen/>}</div><h1>{image?'Circuit image lab':'Experiment workspace'}</h1><p>{image?'Trace a schematic and explore its component values.':'Turn your lab manual into lessons and interactive circuits.'}</p></div><Blueprint/></section>
 }
 const STAGES={upload:'Preparing upload',extracting:'Reading the lab manual',tracing:'Tracing circuit diagrams',generating_lessons:'Writing experiment lessons',complete:'Complete'};
-function App(){
+function App({manuals,refresh}){
   const [provider,setProvider]=useState(()=>localStorage.getItem('lab.provider')==='groq'?'groq':'gemini');
   const [manual,setManual]=useState(false);
   const picker=<label className="provider">Lesson model <select value={provider} onChange={e=>{setProvider(e.target.value);localStorage.setItem('lab.provider',e.target.value)}}><option value="gemini">Gemini</option><option value="groq">Groq</option></select></label>;
-  const [route,setRoute]=useState(getHash),[library,setLibrary]=useState(historyItems),[menu,setMenu]=useState(false),[collapsed,setCollapsed]=useState({});
+  const [route,setRoute]=useState(getHash),[library,setLibrary]=useState(()=>manuals.map(m=>({...m,titles:[]}))),[menu,setMenu]=useState(false),[collapsed,setCollapsed]=useState({});
   const [result,setResult]=useState(null),[status,setStatus]=useState(null),[failure,setFailure]=useState(''),[retry,setRetry]=useState(0);
   const [pdfBusy,setPdfBusy]=useState(false),[pdfError,setPdfError]=useState('');
   const [launch,setLaunch]=useState(()=>{try{return JSON.parse(sessionStorage.getItem('lab.launch.v2'))}catch{return null}});
@@ -154,7 +155,7 @@ function App(){
   // Refresh previously empty imports when the backend has recovered their sections.
   useEffect(()=>{
     const controller=new AbortController();
-    for(const entry of historyItems().filter(x=>!x.titles?.length)){
+    for(const entry of library.filter(x=>x.status==='succeeded')){
       request('/jobs/'+encodeURIComponent(entry.id)+'/result',{signal:controller.signal}).then(data=>{
         if(data.experiments?.length && !controller.signal.aborted)
           setLibrary(prev=>prev.map(x=>x.id===entry.id && !x.titles?.length?{...x,...librarySections(data)}:x));
@@ -162,7 +163,7 @@ function App(){
     }
     return ()=>controller.abort();
   },[]);
-  useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(library))}catch{}},[library]);
+
   useEffect(()=>{
     setFailure('');setStatus(null);setResult(null);if(!job)return;
     const controller=new AbortController();let timer;
@@ -206,12 +207,13 @@ function App(){
     const body=new FormData();body.append('file',file);
     try{
       const data=await request('/jobs?provider='+(manual?'none':provider),{method:'POST',body});
-      setLibrary(prev=>[{id:data.job_id,name:cleanName(file.name),titles:[]},...prev]);
+      refresh();setLibrary(prev=>[{id:data.job_id,name:cleanName(file.name),titles:[]},...prev]);
       navigate('pdf/'+data.job_id+'/0');
     }catch(e){setPdfError(e.message)}finally{setPdfBusy(false)}
   }
   function renameManual(entry){
     const name=prompt('Manual name',entry.name);
+    if(name?.trim())request('/school/manuals/'+entry.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:cleanName(name)})}).then(refresh).catch(e=>alert(e.message));
     if(name?.trim())setLibrary(prev=>prev.map(x=>x.id===entry.id?{...x,name:cleanName(name)}:x));
   }
   async function removeManual(entry){
@@ -219,7 +221,7 @@ function App(){
     try{
       await request('/jobs/'+encodeURIComponent(entry.id),{method:'DELETE'});
     }catch(e){if(e.status!==404){alert(e.message);return}}
-    setLibrary(prev=>prev.filter(x=>x.id!==entry.id));
+    refresh();setLibrary(prev=>prev.filter(x=>x.id!==entry.id));
     if(getHash().split('/')[1]===entry.id)navigate('pdf');
   }
   async function removeDiagram(entry,i){
@@ -268,15 +270,15 @@ function App(){
     navigate(route.replace(/\/interact$/,'')+'/interact');
   }
   const returnTo=route.replace(/\/interact$/,'');
-  return <><header className="top"><a className="brand" href="#pdf"><span className="brandicon"><Activity size={25}/></span>Circuit<span>Lab</span></a>
-    <nav aria-label="Main navigation"><a className={mode==='pdf'?'active':''} href="#pdf"><BookOpen size={17}/>Lab PDF</a><a className={mode==='image'?'active':''} href="#image"><CircuitBoard size={17}/>Circuit Image</a><a className={mode==='simulator'?'active':''} href="#simulator"><Cpu size={17}/>Simulator</a></nav><button className="mobilemenu" hidden={showSim} onClick={()=>setMenu(!menu)} aria-expanded={menu} aria-label="Toggle experiment sidebar">{menu?<X/>:<Menu/>}</button></header>
-    <div className="shell" hidden={showSim}><aside className={menu?'open':''}><h2><Layers size={17}/>Experiments</h2>
+  return <div className={'tools-area '+(image?'only-image':'')}>
+    {!image && !showSim && <button className="secondary manual-toggle" onClick={()=>setMenu(!menu)}>Manuals</button>}
+    <div className="shell" hidden={showSim}><aside hidden={image} className={menu?'open':''}><h2><Layers size={17}/>Experiments</h2>
     {library.length===0?<p className="muted sideempty">Your uploaded manuals will appear here.</p>:library.map(entry=><div className="group" key={entry.id}><div className="manual-row"><button className="pdfgroup" aria-expanded={!collapsed[entry.id]} onClick={()=>{if(!entry.titles.length){navigate('pdf/'+entry.id+'/0');return}setCollapsed(prev=>({...prev,[entry.id]:!prev[entry.id]}))}}><FileText size={16}/><span>{entry.name}</span><ChevronDown size={14} className={'chev'+(collapsed[entry.id]?' collapsed':'')}/></button>
       <button title="Rename manual" aria-label={'Rename '+entry.name} onClick={()=>renameManual(entry)}><Pencil size={15}/></button>
       <button title="Delete manual" aria-label={'Delete '+entry.name} onClick={()=>removeManual(entry)}><Trash2 size={15}/></button></div>
     {!collapsed[entry.id] && entry.titles.map((t,i)=><div className="diagram-entry" key={i}><a className={'child '+(entry.id===job && i===index?'selected':'')} href={'#pdf/'+entry.id+'/'+i}>{t}</a>{!entry.sourceSections?.[i] && <button aria-label={'Delete '+t} title="Delete diagram and lesson" onClick={()=>removeDiagram(entry,i)}><Trash2 size={15}/></button>}</div>)}</div>)}</aside>
     <main>{!image && job?<div className="view-enter" key={'lesson-shell:'+job+':'+(current?.experiments.length??0)}><a className="back" href="#pdf"><ArrowLeft size={15}/> Lab workspace</a>
-    {current?.experiments[index] && !failure && <div className="experiment-actions"><strong>{doc?.name}</strong>
+    {current?.experiments[index] && !failure && <div className="experiment-actions"><a className="primary" href={"#import/"+job+"/"+index}>Add to course</a><strong>{doc?.name}</strong>
       <button className="secondary" onClick={()=>editExperiment(false)}><Pencil size={15}/>Rename experiment</button>
       {!current.experiments[index].source_section && <button className="danger-link" onClick={()=>editExperiment(true)}><Trash2 size={15}/>Delete experiment</button>}
     </div>}
@@ -289,6 +291,6 @@ function App(){
     {manual?<p>Split and trace circuits only. Write your own lesson for each diagram or generate one later.</p>:picker}<UploadBox mode="pdf" onFile={upload} busy={pdfBusy}/>{pdfError && <Notice>{pdfError}</Notice>}</>}
     <SavedCircuits onLaunch={interact}/>
     {!image && <section className="recent"><div className="cardhead"><h2>Recent manuals</h2><span className="count">{library.length}</span></div>{!library.length?<div className="empty"><FileText size={21}/><div><b>No manuals yet</b><p>Your first upload will appear here.</p></div></div>:library.map(x=><a key={x.id} href={'#pdf/'+x.id+'/0'}><FileText size={19}/><div><b>{x.name}</b><small>{x.titles.length?x.titles.length+' experiment'+(x.titles.length===1?'':'s'):'Open processing status'}</small></div><ArrowUpRight size={16}/></a>)}</section>}</div>}</main></div>
-    {showSim && <section className="simpage view-enter" key={mode==='simulator'?'standalone':'interact:'+returnTo}><button className="back" onClick={()=>navigate(mode==='simulator'?'pdf':returnTo)}><ArrowLeft size={16}/>{mode==='simulator'?'Back to lab workspace':'Return to '+(image?'circuit preview':'experiment')}</button><iframe title="Interactive circuit simulator" src={mode==='simulator'?'/simulator/index.html':'/simulator/index.html#'+new URLSearchParams(launch)}/></section>}</>
+    {showSim && <section className="simpage view-enter" key={mode==='simulator'?'standalone':'interact:'+returnTo}><button className="back" onClick={()=>navigate(mode==='simulator'?'home':returnTo)}><ArrowLeft size={16}/>{mode==='simulator'?'Back to lab workspace':'Return to '+(image?'circuit preview':'experiment')}</button><iframe title="Interactive circuit simulator" src={mode==='simulator'?'/simulator/index.html':'/simulator/index.html#'+new URLSearchParams(launch)}/></section>}</div>
 }
-createRoot(document.getElementById('root')).render(<CircuitLibrary><App/></CircuitLibrary>);
+createRoot(document.getElementById('root')).render(<Portal Tools={App}/>);

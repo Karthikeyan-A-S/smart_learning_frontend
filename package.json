@@ -9,19 +9,31 @@
     "dev": "vite --host 127.0.0.1",
     "prebuild": "npm run prepare-simulator",
     "typecheck:sim": "tsc -p circuit-simulator/tsconfig.json --noEmit",
-    "build": "npm run typecheck:sim && vite build",
+    "typecheck:school": "tsc --noEmit --allowJs --skipLibCheck --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext src/Portal.tsx src/ClassroomLesson.tsx",
+    "build": "npm run typecheck:sim && npm run typecheck:school && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:sim": "npm --prefix circuit-simulator test"
   },
   "dependencies": {
     "@o.z/ngspice-wasm": "0.0.0",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tiptap/extension-mathematics": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "katex": "^0.18.10",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "playwright-core": "^1.56.0",
     "typescript": "^5.9.3",
     "vite": "^6.4.1"

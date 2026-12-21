@@ -6,14 +6,15 @@ import {pdfValues} from './pdfValues';
 export function SourceImage({fig}){
   return <figure><img className="source-img" src={'/api'+fig.image_url} alt={fig.caption}/><figcaption>{fig.caption} · PDF page {fig.page}</figcaption></figure>
 }
-export function Figures({experiment,onLaunch}){
+export function Figures({experiment,onLaunch,readOnly=false}){
   const circuits=experiment.figures.filter(f=>f.kind==='circuit'),graphs=experiment.figures.filter(f=>f.kind==='graph');
   const [cid,setCid]=useState(circuits.find(f=>f.id===experiment.figure_ref)?.id || circuits[0]?.id);
   const [gid,setGid]=useState(graphs.find(f=>f.id===experiment.figure_ref)?.id || graphs[0]?.id);
   const [choice,choose]=useState(null);
   const c=circuits.find(f=>f.id===cid), g=graphs.find(f=>f.id===gid);
   const circuitId=c?.image_url?.split('/').filter(Boolean).join('-');
-  const {saved}=useCircuit(circuitId);
+  const {saved:record}=useCircuit(circuitId);
+  const saved=readOnly?null:record;
   const {ready,reason}=useMemo(()=>inspect(saved?.netlist || (circuits.length===1
     ? pdfValues(c?.netlist,experiment.text,c?.component_labels) : c?.netlist)),[saved,c,circuits.length,experiment.text]);
   // Generic captions do not establish that the PDF axes match the transient probe.
@@ -24,7 +25,7 @@ export function Figures({experiment,onLaunch}){
     {ready?<Diagram net={ready}/>:<SourceImage fig={c}/>}
     {!ready && <Notice>{reason}</Notice>}
     {ready && <details><summary>Original {c.attached?'uploaded image':'PDF figure'}</summary><SourceImage fig={c}/></details>}
-    <ManualReview circuitId={circuitId} title={(experiment.title||"Experiment")+" · "+c.id} review={c.review} key={c.id} source={'/api'+c.image_url} net={ready || c.netlist} onLaunch={onLaunch}/>
+    {!readOnly && <ManualReview circuitId={circuitId} title={(experiment.title||"Experiment")+" · "+c.id} review={c.review} key={c.id} source={'/api'+c.image_url} net={ready || c.netlist} onLaunch={onLaunch}/>}
     <details><summary>Component values</summary><Values net={ready || c.netlist?.candidate}/>{!saved && c.assumptions?.map(a=><p key={a}>{a}</p>)}</details>
   </section>}
   {(g || ready) && <section className="card"><div className="cardhead"><h3>Graph</h3><Activity size={18}/></div>
