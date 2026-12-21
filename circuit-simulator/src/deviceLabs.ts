@@ -1,7 +1,8 @@
 import { makePart, type Circuit } from "./circuit";
-import { deviceNames, isMos, isScr, type DeviceKind } from "./semiconductors";
+import { deviceNames, isJfet, isMos, isScr, type DeviceKind } from "./semiconductors";
 
 export function labName(k: DeviceKind) {
+  if (isJfet(k)) return deviceNames[k]+" gate bias";
   if (isMos(k)) return k + " switching";
   if (isScr(k))
     return (
@@ -12,6 +13,10 @@ export function labName(k: DeviceKind) {
   return deviceNames[k] + " rectifier";
 }
 export function waveformGuide(k: DeviceKind) {
+  if(isJfet(k))return "A JFET conducts at zero gate bias. Reverse bias on the gate narrows the channel and reduces drain current.";
+  if(k==="UJT")return "This simplified UJT uses a resistive base divider and a switched low-resistance path during emitter injection.";
+  if(k==="OpAmp")return "The ideal amplifier multiplies the differential input by its gain, without supply limits or saturation.";
+  if(["L","I","Switch","Rheostat"].includes(k))return "Select a component to change its setting, then compare voltage and current traces.";
   if (isMos(k))
     return "In the switching example, Vin drives the gate. Compare the drain voltage and drain current as the gate switches. The drain approaches the source voltage while the channel conducts.";
   if (isScr(k))
@@ -23,9 +28,9 @@ export function waveformGuide(k: DeviceKind) {
   return "Compare the sinusoidal input with the load voltage. Current flows on the positive half-cycle. The Schottky model has a smaller forward drop than the silicon model.";
 }
 export function deviceLab(k: DeviceKind): Circuit {
-  const transistor = isMos(k),
+  const transistor = isMos(k)||isJfet(k),
     controlled = transistor || isScr(k);
-  const polarity = k === "PMOS" ? -1 : 1;
+  const polarity = k === "PMOS" || k==="PJFET" ? -1 : 1;
   const dev = makePart(k, 1, controlled ? 335 : 400, 145),
     id = dev.id;
   const ground = makePart("G", 1, controlled ? 349 : 400, 245);
@@ -37,7 +42,7 @@ export function deviceLab(k: DeviceKind): Circuit {
         ? ("square" as const)
         : ("sine" as const),
     frequency: 100,
-    value: polarity * (k === "Zener" ? 9 : 5),
+    value: polarity * (isJfet(k)?-3:k === "Zener" ? 9 : 5),
   };
   const r = { ...makePart("R", 1, 270, 65), value: isScr(k) ? 220 : 1000 };
   const c: Circuit = {

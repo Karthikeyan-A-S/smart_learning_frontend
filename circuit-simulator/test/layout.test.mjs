@@ -14,7 +14,7 @@ const { example, amplifier, validate, prepare, point, pins } =
   await vite.ssrLoadModule("/src/circuit.ts");
 const { deviceLab } = await vite.ssrLoadModule("/src/deviceLabs.ts");
 const { wirePoints } = await vite.ssrLoadModule("/src/routing.ts");
-const { needsLayout, tidyCircuit, partGeometry, fitView } =
+const { mirrorPart, displayCircuit, needsLayout, tidyCircuit, partGeometry, fitView } =
   await vite.ssrLoadModule("/src/layout.ts");
 
 const twoStageInput = {
@@ -220,4 +220,72 @@ test("cramped diode bridge rectifier is separated cleanly without overlaps", () 
   const laid = validate(tidyCircuit(bridge));
   assertCleanLayout(laid);
   assert.deepEqual(prepare(laid).deck, prepare(bridge).deck);
+});
+
+// Compare electrical connectivity independently of how many branch nodes
+// or intermediate segments the drawing uses.
+function pinNets(c) {
+  const graph = new Map();
+  for (const [a,b] of c.wires) {
+    if (!graph.has(a)) graph.set(a,[]);
+    if (!graph.has(b)) graph.set(b,[]);
+    graph.get(a).push(b);
+    graph.get(b).push(a);
+  }
+  const nets = [];
+  for (const key of graph.keys()) {
+    const seen = new Set([key]);
+    for (const id of seen) {
+      for (const other of graph.get(id)) seen.add(other);
+    }
+    for (const id of seen) graph.delete(id);
+    nets.push([...seen].filter(id=>id.includes(".")).sort().join(" "));
+  }
+  return nets.sort();
+}
+
+test("import spacing keeps terminal connectivity and leaves manual routes unchanged", () => {
+  const input = validate(twoStageInput);
+  const before = structuredClone(input);
+  const result = displayCircuit(input);
+  assert.deepEqual(input, before);
+  assert.deepEqual(pinNets(validate(result)),pinNets(before));
+  assert.ok(result.wires.some(w=>w[2]));
+  assert.equal(displayCircuit(result),result);
+});
+
+test("shared return rail splits at meters and at the four-way ground junction", () => {
+  const input = {version:1,name:"return",duration:.005,probe:"VM1.b",
+    parts:[["V1","V",80],["VM1","VM",225],["JF1","JFET",356],["VM2","VM",590],["V2","V",735],["G1","G",357]]
+      .map(([id,k,x])=>({id,k,x,y:k==="G"?260:100,rotation:0,value:k==="JFET"?2:0})),
+    wires:["V1.b","JF1.s","VM2.b","V2.b","G1.a"].map(id=>["VM1.b",id])};
+  const result=validate(displayCircuit(input));
+  assert.deepEqual(pinNets(result),pinNets(input));
+  assert.equal(result.junctions.length,3);
+  assert.equal(new Set(result.junctions.map(j=>j.y)).size,1);
+  const taps=result.junctions.map(j=>result.wires.filter(([a,b])=>a===j.id||b===j.id).length);
+  assert.deepEqual(taps,[3,4,3]);
+  assert.equal(result.wires.length,8);
+});
+
+test("unrelated crossing conductors stay separate", () => {
+  const input={version:1,name:"crossing",duration:.005,probe:"R1.a",
+    parts:[[10,180,0],[410,180,0],[200,20,90],[200,340,90]]
+      .map(([x,y,rotation],i)=>({id:"R"+(i+1),k:"R",x,y,rotation,value:1000})),
+    wires:[["R1.b","R2.a"],["R3.b","R4.a"]]};
+  const result=validate(displayCircuit(input));
+  assert.deepEqual(pinNets(result),pinNets(input));
+  assert.equal(result.junctions.length,0);
+});
+
+test("inspector reflection preserves unrelated routes and electrical nodes",()=>{
+  const input=amplifier("NPN");
+  input.wires[0][2]={horizontalFirst:true,tracks:[140,80]};
+  const next=validate(mirrorPart(input,"Q1"));
+  assert.equal(next.wires[0],input.wires[0]);
+  assert.equal(next.wires[1],input.wires[1]);
+  assert.equal(next.parts.find(p=>p.id==="Q1").mirrored,true);
+  assert.deepEqual(pinNets(next),pinNets(input));
+  assert.equal(prepare(next,false,"op").deck,prepare(input,false,"op").deck);
+  assert.equal(mirrorPart(next,"R1"),next);
 });

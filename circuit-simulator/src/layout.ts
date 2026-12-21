@@ -1,5 +1,5 @@
 import {
-  isBjt,
+  mirrorScale, isBjt,
   pins,
   point,
   type Circuit,
@@ -7,8 +7,9 @@ import {
   type Part,
   type Wire,
 } from "./circuit";
+import { planBranches } from "./netBranches";
 import { routeFromPoints, wirePoints, type Point, type WireRoute } from "./routing";
-import { deviceNames, isDevice, isMos, isScr } from "./semiconductors";
+import { deviceNames, isDevice, devicePins } from "./semiconductors";
 
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -85,7 +86,7 @@ function segmentHitsBox(a: Point, b: Point, box: Box): boolean {
 }
 
 function isThreePin(k: Kind): boolean {
-  return isBjt(k) || isMos(k) || isScr(k);
+  return isBjt(k) || (isDevice(k) && devicePins(k).length===3);
 }
 
 /**
@@ -175,10 +176,12 @@ export function partGeometry(p: Part): {
   }
 
   if (isThreePin(p.k)) {
-    const symbolBox = rotateBox({ minX: -38, maxX: 25, minY: -38, maxY: 38 }, r);
-    const innerBox = rotateBox({ minX: -24, maxX: 22, minY: -24, maxY: 24 }, r);
+    const reverse=mirrorScale(p).sx===-1;
+    const symbolBox = rotateBox({ minX: reverse?-25:-38, maxX: reverse?38:25, minY: -38, maxY: 38 }, r);
+    const innerBox = rotateBox({ minX: reverse?-22:-24, maxX: reverse?24:22, minY: -24, maxY: 24 }, r);
+    const labelRotation=reverse?(r+180)%360:r;
     const label: LabelSpec =
-      r === 180
+      labelRotation === 180
         ? {
             x: -28,
             y1: -4,
@@ -186,7 +189,7 @@ export function partGeometry(p: Part): {
             anchor: "end",
             box: { minX: -84, maxX: -25, minY: -17, maxY: 18 },
           }
-        : r === 90
+        : labelRotation === 90
           ? {
               x: 0,
               y1: 31,
@@ -194,7 +197,7 @@ export function partGeometry(p: Part): {
               anchor: "middle",
               box: { minX: -32, maxX: 32, minY: 22, maxY: 52 },
             }
-          : r === 270
+          : labelRotation === 270
             ? {
                 x: 0,
                 y1: -44,
@@ -466,7 +469,7 @@ export function needsLayout(c: Circuit): "none" | "routes" | "full" {
   return "none";
 }
 
-function buildNets(c: Circuit) {
+function buildNets(c: Circuit, joinGrounds = true) {
   const parent = new Map<string, string>();
   const find = (k: string): string => {
     let v = k;
@@ -479,7 +482,7 @@ function buildNets(c: Circuit) {
     if (ra !== rb) parent.set(ra, rb);
   };
   const gs = c.parts.filter((p) => p.k === "G");
-  for (const g of gs) join(g.id + ".a", "0");
+  if (joinGrounds) for (const g of gs) join(g.id + ".a", "0");
   for (const [a, b] of c.wires) join(a, b);
   return {
     net: (t: string) => find(t),
@@ -1762,4 +1765,127 @@ export function tidyCircuit(c: Circuit): Circuit {
   if (mode === "none") return c;
   if (mode === "routes") return routeAllWires(c);
   return layoutParts(c);
+}
+
+
+// Only auto-arrange imported, unrouted diagrams. Preserve manual tracks.
+export function displayCircuit(c: Circuit): Circuit {
+  if (c.wires.some(w=>w[2])) return c;
+  return splitBranches(spaceImport(c));
+}
+
+function spaceImport(c: Circuit): Circuit {
+  let moved = false;
+  // Open space between crowded rows or columns, keeping aligned terminals together.
+  const parts = c.parts.map(p=>({...p}));
+  const junctions = c.junctions?.map(j=>({...j}));
+  const nodes = [...parts, ...(junctions ?? [])];
+  for (let i=0; i<parts.length; i++) {
+    for (const b of parts.slice(i+1)) {
+      const a = parts[i];
+      const A = shiftBox(layoutFullBox(a),a.x,a.y);
+      const B = shiftBox(layoutFullBox(b),b.x,b.y);
+      if (!boxesOverlap(A,B,10)) continue;
+      const axis = Math.abs(a.x-b.x) >= Math.abs(a.y-b.y) ? "x" : "y";
+      if (a[axis]===b[axis]) return tidyCircuit(c);
+      const [lo,hi] = a[axis]<b[axis] ? [A,B] : [B,A];
+      const shift = ceil10(16+(axis==="x" ? lo.maxX-hi.minX : lo.maxY-hi.minY));
+      moved = true;
+      const middle = (a[axis]+b[axis])/2;
+      for (const n of nodes) if (n[axis]>middle) n[axis]+=shift;
+    }
+  }
+  if (!moved) return tidyCircuit(c);
+  const spaced = {...c,parts,junctions};
+  return needsLayout(spaced)==="full" ? tidyCircuit(c) : routeAllWires(spaced);
+}
+
+
+// Convert a pin-to-pin tree into one editable trunk per net after spacing.
+// Existing junctions and manually drawn routes already express user intent.
+function splitBranches(c: Circuit): Circuit {
+  const {net} = buildNets(c,false);
+  const groups = new Map<string,Wire[]>();
+  for (const wire of c.wires) {
+    const key=net(wire[0]);
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key)!.push(wire);
+  }
+  const junctions=[...(c.junctions??[])];
+  const ids=new Set(junctions.map(j=>j.id));
+  const wires: Wire[]=[];
+  const boxes=c.parts.map(p=>shiftBox(partGeometry(p).innerBox,p.x,p.y));
+  const occupied=new Map<string,Point[][]>();
+  for (const [key,group] of groups) occupied.set(key,group.map(w=>wirePathPoints(c,w)));
+  let next=1, extra=0;
+  for (const [key,group] of groups) {
+    const keys=[...new Set(group.flatMap(([a,b])=>[a,b]))];
+    if (keys.length<3 || keys.some(k=>!k.includes(".")) || group.length!==keys.length-1) {
+      wires.push(...group); continue;
+    }
+    const contacts=keys.map(id=>({
+      id,...terminalPos(c,id),exit:exitSign(c,id),
+      ground:c.parts.some(p=>p.k==="G" && id===p.id+".a")
+    }));
+    // Snap a nearby ground symbol to the vertical drop so all four arms
+    // share a single tap. Never snap an unrelated terminal into the net.
+    const ground=contacts.find(p=>p.ground);
+    const candidates=ground ? contacts.filter(p=>!p.ground && p.exit?.y===1 &&
+      p.y<ground.y-16 && Math.abs(ground.x-p.x)<=16) : [];
+    const aligned=candidates.length===1 ? candidates[0] : undefined;
+    if (ground && aligned) ground.x=aligned.x;
+    const foreign=[...occupied].filter(([k])=>k!==key).flatMap(([,paths])=>paths);
+    const plan=planBranches(contacts,16,(a,b)=>{
+      if (boxes.some(box=>segmentHitsBox(a,b,box))) return Infinity;
+      let score=0;
+      for (const path of foreign) for (let i=1;i<path.length;i++) {
+        const u=path[i-1],v=path[i];
+        const dx=Math.min(Math.max(a.x,b.x),Math.max(u.x,v.x))-Math.max(Math.min(a.x,b.x),Math.min(u.x,v.x));
+        const dy=Math.min(Math.max(a.y,b.y),Math.max(u.y,v.y))-Math.max(Math.min(a.y,b.y),Math.min(u.y,v.y));
+        if (dx<0 || dy<0) continue;
+        // Reject shared tracks and apparent T joins. A true pass-through
+        // crossing is allowed but has a higher cost than a clear path.
+        if (dx>0 || dy>0 || [a,b].some(p=>p.x>=Math.min(u.x,v.x) && p.x<=Math.max(u.x,v.x)
+            && p.y>=Math.min(u.y,v.y) && p.y<=Math.max(u.y,v.y))) return Infinity;
+        score+=80;
+      }
+      return score;
+    });
+    if (!plan || c.wires.length+extra+plan.taps.length>300 || junctions.length+plan.taps.length>300) {
+      wires.push(...group); continue;
+    }
+    occupied.set(key,plan.branches.map(edge=>edge.points));
+    if (ground && aligned) {
+      c={...c,parts:c.parts.map(p=>p.id+".a"===ground.id ? {...p,x:ground.x} : p)};
+    }
+    const names=new Map<string,string>();
+    for (const tap of plan.taps) {
+      while (ids.has("J"+next)) next++;
+      const id="J"+next++;
+      ids.add(id);
+      names.set(tap.id,id);
+      junctions.push({id,x:tap.x,y:tap.y});
+    }
+    extra+=plan.taps.length;
+    for (const edge of plan.branches) {
+      wires.push([names.get(edge.from)??edge.from,names.get(edge.to)??edge.to,routeFromPoints(edge.points)]);
+    }
+  }
+  return {...c,wires,junctions};
+}
+
+
+// A reflection changes pin positions, never their electrical identities.
+export function mirrorPart(c: Circuit,id: string): Circuit {
+  const part=c.parts.find(p=>p.id===id);
+  if (!part || !isThreePin(part.k)) return c;
+  const reflected={...part,mirrored:!part.mirrored};
+  const next={...c,parts:c.parts.map(p=>p===part?reflected:p)};
+  const moved=new Set(pins(part).filter(t=>{
+    const a=point(part,t), b=point(reflected,t);
+    return a.x!==b.x || a.y!==b.y;
+  }).map(t=>id+"."+t));
+  if (!c.wires.some(([a,b])=>moved.has(a)||moved.has(b))) return next;
+  const routed=routeAllWires(next);
+  return {...next,wires:c.wires.map((w,i)=>moved.has(w[0])||moved.has(w[1])?routed.wires[i]:w)};
 }

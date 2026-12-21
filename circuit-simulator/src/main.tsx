@@ -48,7 +48,7 @@ import {
   example,
   fmt,
   kinds,
-  isBjt,
+  pins, isBjt,
   isMeter,
   amplifier,
   prefix,
@@ -64,7 +64,7 @@ import {
   MAX_ZOOM,
   centerPan,
   fitView,
-  tidyCircuit,
+  tidyCircuit, displayCircuit, mirrorPart,
 } from "./layout";
 import type { Point } from "./routing";
 import "./style.css";
@@ -184,7 +184,7 @@ function loadLayout(): WorkbenchLayout {
 }
 function initial() {
   const lesson = new URLSearchParams(window.location.hash.slice(1)).get("lesson");
-  if (lesson) return validate(JSON.parse(lesson));
+  if (lesson) return displayCircuit(validate(JSON.parse(lesson)));
   try {
     const s = localStorage.getItem(storage);
     return s ? validate(JSON.parse(s)) : example();
@@ -607,16 +607,37 @@ function App() {
       worker.current = null;
     };
   }, [prepared.deck, prepared.error, epoch, live]);
-  function save() {
+  const [saving,setSaving] = useState(false);
+  const [saveError,setSaveError] = useState("");
+  const [target,setTarget] = useState(()=>{
+    const params = new URLSearchParams(location.hash.slice(1));
+    return {id:params.get("id") || crypto.randomUUID(),revision:Number(params.get("revision") || 0)};
+  });
+  const latest = useRef(c);
+  latest.current = c;
+  async function save() {
+    setSaving(true);
+    setSaveError("");
     try {
-      localStorage.setItem(storage, JSON.stringify(c));
-      markSaved(true);
-      setMsg("Circuit saved in this browser.");
-    } catch {
-      setMsg("Local storage unavailable. Export JSON to keep this circuit.");
+      const response=await fetch("/api/circuits/saved/"+encodeURIComponent(target.id)+"?revision="+target.revision,{
+        method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(c)
+      });
+      const result=await response.json();
+      if(!response.ok)throw Error(typeof result.detail==="string"?result.detail:"Could not save the circuit.");
+      setTarget({id:result.id,revision:result.revision});
+      try {localStorage.setItem(storage,JSON.stringify(c));localStorage.setItem("fluxbench.savedId",result.id)} catch { /* Backend save succeeded. */ }
+      markSaved(latest.current===c);
+      setMsg("Simulation passed. Saved version "+result.revision+".");
+      window.parent.postMessage({type:"circuit-saved",id:result.id,revision:result.revision,netlist:c},location.origin);
+    } catch(e) {
+      setSaveError("Not saved. "+(e instanceof Error?e.message:"Check the backend connection."));
+    } finally {
+      setSaving(false);
     }
   }
   function openCircuit(next: Circuit) {
+    setTarget({id:crypto.randomUUID(),revision:0});
+    setSaveError("");
     const view = fitView(next);
     edit(next);
     select(
@@ -746,7 +767,7 @@ function App() {
             ? "µF"
             : "V";
   function setValue(value: number) {
-    if (!part || !Number.isFinite(value) || (part.k !== "V" && value <= 0))
+    if (!part || !Number.isFinite(value) || (!["V","Switch","I"].includes(part.k) && value <= 0))
       return;
     edit({
       ...c,
@@ -840,10 +861,10 @@ function App() {
           <div className="library-groups">
             {(
               [
-                ["Passive", ["R", "C"]],
-                ["Sources", ["V"]],
+                ["Passive", ["R", "C", "L", "Rheostat", "Switch"]],
+                ["Sources", ["V","I","OpAmp"]],
                 ["Meters", ["VM", "AM"]],
-                ["Transistors", ["NPN", "PNP", "NMOS", "PMOS"]],
+                ["Transistors", ["NPN", "PNP", "NMOS", "PMOS","JFET","PJFET","UJT"]],
                 ["Diodes", ["Silicon", "Schottky", "Zener", "LED"]],
                 ["Thyristors", ["SCR", "SensitiveSCR"]],
                 ["Connections", ["G"]],
@@ -1079,7 +1100,8 @@ function App() {
                   </div>
                 </div>
               )}
-              {part.k !== "G" && !isMeter(part.k) && (
+              {part.k==="Switch" && <label className="field">Switch position<select value={part.value} onChange={e=>setValue(+e.target.value)}><option value={0}>Open</option><option value={1}>Closed</option></select></label>}
+              {part.k !== "Switch" && part.k !== "G" && !isMeter(part.k) && (
                 <label className="field">
                   {isDevice(part.k)
                     ? parameter(part.k)[0]
@@ -1096,7 +1118,7 @@ function App() {
                     <NumericInput
                       key={part.id + "-val"}
                       value={Number((part.value / valueScale).toPrecision(12))}
-                      valid={(v) => part.k === "V" || v > 0}
+                      valid={(v) => ["V","I"].includes(part.k) || v > 0}
                       onCommit={setValue}
                       onInvalid={() => setMsg("Enter a valid component value.")}
                     />
@@ -1183,6 +1205,11 @@ function App() {
                   <RotateCw />
                   Rotate
                 </button>
+                {pins(part).length===3 && <button aria-pressed={!!part.mirrored}
+                  title="Reflect the symbol and its pin locations, keeping electrical connections"
+                  onClick={()=>edit(mirrorPart(c,part.id))}>
+                  Mirror
+                </button>}
                 <IconBtn label="Delete selected component" onClick={remove}>
                   <Trash2 />
                 </IconBtn>
@@ -1679,9 +1706,9 @@ function App() {
               <RotateCcw size={16} />
               Reset view
             </button>
-            <button className="secondary" onClick={save}>
+            <button className="secondary" disabled={saving || saved} onClick={save}>
               {saved ? <Check /> : <Save />}
-              {saved ? "Saved" : "Save circuit"}
+              {saving ? "Simulating…" : saved ? "Saved" : "Save circuit"}
             </button>
             <button
               className="primary"
@@ -1703,6 +1730,13 @@ function App() {
             </button>
           </div>
         </div>
+        {(saveError || error) && <div className="simulation-error" role="alert">
+          <strong>{saveError ? "Save failed" : "Simulation error"}</strong>
+          <span>{saveError || error}</span>
+          {c.parts.filter(p=>(saveError||error).split(/[^a-zA-Z0-9]+/).includes(p.id)).slice(0,1).map(p=>
+            <button key={p.id} onClick={()=>{select(p.id);setTool("select");setZoom(1);setPan({x:320-p.x,y:160-p.y})}}>Locate {p.id}</button>)}
+          {saveError && <button aria-label="Dismiss save error" onClick={()=>setSaveError("")}><X size={16}/></button>}
+        </div>}
         {layout.gridMode === "3-1" && (
           <>
             {threeColRow}
@@ -1871,7 +1905,7 @@ function App() {
           <span className="footright">Local workspace</span>
         </footer>
       </main>
-      {msg && (
+      {msg && !saveError && (
         <div className="toast" role="status">
           {msg}
           <button aria-label="Dismiss" onClick={() => setMsg("")}>
@@ -1997,7 +2031,7 @@ function App() {
               </ol>
             ) : (
               <div className="filemenu">
-                {deviceKinds.map((k) => (
+                {deviceKinds.filter(k=>!["OpAmp","UJT","I","Switch","L","Rheostat"].includes(k)).map((k) => (
                   <button key={k} onClick={() => openCircuit(deviceLab(k))}>
                     <Activity />
                     {labName(k)}

@@ -14,7 +14,7 @@ const { example, makePart, validate, prepare } =
 const { branchCircuit, hitWire } = await vite.ssrLoadModule("/src/branches.ts");
 const { wirePoints } = await vite.ssrLoadModule("/src/routing.ts");
 const { cutoffHz } = await vite.ssrLoadModule("/src/Waveform.tsx");
-const { amplifier } = await vite.ssrLoadModule("/src/circuit.ts");
+const { amplifier, point, pins } = await vite.ssrLoadModule("/src/circuit.ts");
 const { deviceLab } = await vite.ssrLoadModule("/src/deviceLabs.ts");
 const { characteristics, biasRegion } = await vite.ssrLoadModule("/src/bjt.ts");
 for (const kind of [
@@ -226,4 +226,69 @@ test("both circuits survive JSON round trips and reproduce the transient and AC 
     );
     assert.deepEqual(prepare(c).deck, deck);
   }
+});
+
+for (const kind of ["JFET","PJFET"]) {
+  test(kind+" conducts at zero bias and cuts off at reverse bias", async()=>{
+    const c=deviceLab(kind);
+    const rows=await runDeck(ngspice,prepare(c).deck);
+    assert.ok(Math.max(...rows.map(r=>Math.abs(r[3])))>.001);
+    assert.ok(Math.min(...rows.map(r=>Math.abs(r[3])))<.00001);
+  });
+}
+for(const k of ["L","Rheostat","I","Switch","UJT","OpAmp"]){
+  test(k+" compiles and runs",async()=>{
+    const dev=makePart(k,1,200,125);
+    const c={version:1,name:k,parts:[makePart("G",1,50,210),makePart("R",1,150,90),dev],
+      duration:.005,probe:"R1.b",wires:[["R1.a","G1.a"]]};
+    if(k!=="I")c.parts.push(makePart("V",1,100,90));
+    if(k==="I")c.wires.push(["I1.a","G1.a"],["I1.b","R1.b"]);
+    else {
+      c.wires.push(["V1.b","G1.a"]);
+      if(k==="UJT")c.wires.push(["V1.a","U1.b2"],["U1.b1","G1.a"],["U1.e","R1.b"]);
+      else if(k==="OpAmp")c.wires.push(["V1.a","E1.plus"],["E1.minus","E1.out"],["E1.out","R1.b"]);
+      else c.wires.push(["V1.a",dev.id+".a"],[dev.id+".b","R1.b"]);
+    }
+    const rows=await runDeck(ngspice,prepare(c).deck);
+    assert.ok(rows.length>1);
+    if(k==="I")assert.ok(Math.abs(rows.at(-1)[2]-1)<.001);
+    if(k==="OpAmp")assert.ok(Math.abs(rows.at(-1)[2]-5)<.01);
+  });
+}
+
+test("reflections move the SCR gate or swap vertical positions without changing nets", () => {
+  for (const kind of ["SCR","SensitiveSCR","NPN","PNP","JFET","PJFET","NMOS","PMOS","UJT","OpAmp"]) {
+    for (const rotation of [0,90,180,270]) {
+      const p={...makePart(kind,1,200,200),rotation};
+      const mirrored={...p,mirrored:true};
+      const [top,side,low]=pins(p);
+      if (kind.endsWith("SCR")) {
+        assert.equal(point(mirrored,side).x+point(p,side).x,400);
+        assert.equal(point(mirrored,side).y+point(p,side).y,400);
+        assert.notDeepEqual(point(mirrored,side),point(p,side));
+      } else {
+        assert.deepEqual(point(mirrored,top),point(p,low));
+        assert.deepEqual(point(mirrored,side),point(p,side));
+      }
+    }
+  }
+  const c=amplifier("NPN");
+  const before=prepare(c,false,"op").deck;
+  c.parts.find(p=>p.id==="Q1").mirrored=true;
+  assert.equal(prepare(validate(JSON.parse(JSON.stringify(c))),false,"op").deck,before);
+  c.parts[0].mirrored=true;
+  assert.throws(()=>validate(c));
+});
+
+test("Q-point load line follows series ammeter and ignores voltmeter",async()=>{
+  const c=amplifier("NPN");
+  c.parts.push(makePart("AM",1,420,160),makePart("VM",1,440,250));
+  c.wires.splice(3,1,["R2.a","AM1.a"],["AM1.b","Q1.c"],["VM1.a","Q1.c"],["VM1.b","G1.a"]);
+  const {deck,load}=prepare(c,false,"op");
+  const [op]=await runDeck(ngspice,deck);
+  assert.equal(load.v,5);
+  assert.ok(Math.abs(op[1]-(load.v-load.r*op[3]))<1e-6);
+  c.parts.push(makePart("R",3,500,250));
+  c.wires.push(["Q1.c","R3.a"],["G1.a","R3.b"]);
+  assert.equal(prepare(c,false,"op").load,null);
 });

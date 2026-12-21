@@ -1,6 +1,9 @@
 import type { Part } from "./circuit";
 
 export const deviceNames = {
+  JFET: "N-channel JFET", PJFET: "P-channel JFET", UJT: "Unijunction transistor",
+  OpAmp: "Ideal differential amplifier", L: "Inductor", I: "DC current source",
+  Switch: "Switch", Rheostat: "Variable resistor",
   NMOS: "N-channel MOSFET",
   PMOS: "P-channel MOSFET",
   SCR: "SCR thyristor",
@@ -14,16 +17,27 @@ export type DeviceKind = keyof typeof deviceNames;
 export const deviceKinds = Object.keys(deviceNames) as DeviceKind[];
 export const isDevice = (k: string): k is DeviceKind =>
   Object.hasOwn(deviceNames, k);
+export const isJfet = (k: string) => k === "JFET" || k === "PJFET";
 export const isMos = (k: string) => k === "NMOS" || k === "PMOS";
 export const isScr = (k: string) => k === "SCR" || k === "SensitiveSCR";
 export function devicePins(k: DeviceKind) {
-  if (isMos(k)) return ["d", "g", "s"];
+  if (k==="UJT") return ["b2","e","b1"];
+  if (k==="OpAmp") return ["minus","out","plus"];
+  if (["I","L","Switch","Rheostat"].includes(k)) return ["a","b"];
+  if (isMos(k)||isJfet(k)) return ["d", "g", "s"];
   return isScr(k) ? ["a", "g", "k"] : ["a", "k"];
 }
 export function devicePrefix(k: DeviceKind) {
+  if (isJfet(k)) return "JF";
+  if (k==="UJT") return "U";
+  if (k==="OpAmp") return "E";
+  if (k==="Rheostat") return "RV";
+  if (k==="Switch") return "SW";
+  if (k==="L"||k==="I") return k;
   return isMos(k) ? "M" : isScr(k) ? "X" : "D";
 }
 export const deviceDefaults = {
+  JFET: 2, PJFET: 2, UJT: 7000, OpAmp: 10000, L: .001, I: .001, Switch: 0, Rheostat: 1000,
   NMOS: 2,
   PMOS: 2,
   SCR: 1000,
@@ -34,6 +48,13 @@ export const deviceDefaults = {
   LED: 1,
 };
 export function parameter(k: DeviceKind) {
+  if (isJfet(k)) return ["Pinch-off magnitude", "V"];
+  if (k==="UJT") return ["Interbase resistance","Ω"];
+  if (k==="OpAmp") return ["Open-loop gain","V/V"];
+  if (k==="L") return ["Inductance","H"];
+  if (k==="I") return ["Current","A"];
+  if (k==="Switch") return ["Closed",""];
+  if (k==="Rheostat") return ["Resistance","Ω"];
   if (isMos(k)) return ["Threshold magnitude", "V"];
   if (isScr(k)) return ["Gate–cathode shunt", "Ω"];
   if (k === "Zener") return ["Breakdown voltage", "V"];
@@ -52,6 +73,26 @@ export function deviceLines(p: Part, nets: string[]) {
     internal = "sense" + name;
   // A zero-volt source measures signed terminal current for every device model.
   const sense = "Vread" + name + " " + first + " " + internal + " 0";
+  if (isJfet(p.k)) {
+    const n = p.k==="JFET";
+    return [sense, [name,internal,second,third,model].join(" "),
+      ".model "+model+(n?" NJF":" PJF")+" (VTO="+(-p.value)+" BETA=0.002 LAMBDA=0.01)"];
+  }
+  if (p.k==="UJT") {
+    // Two interbase regions and an emitter junction. Injection lowers RB1.
+    const tap="tap"+name;
+    return [sense, "Rb2"+name+" "+internal+" "+tap+" "+p.value*.4,
+      "Rb1"+name+" "+tap+" "+third+" "+p.value*.6,
+      "De"+name+" "+second+" "+tap+" "+model,
+      ".model "+model+" D(IS=1e-12 N=1.5 RS=5)",
+      "Sbase"+name+" "+tap+" "+third+" "+second+" "+tap+" sw"+name,
+      ".model sw"+name+" SW(Ron=40 Roff=1e10 Vt=.52 Vh=.09)"];
+  }
+  if (p.k==="OpAmp") return [sense, "Rin"+name+" "+internal+" "+third+" 1e12",
+      name+" "+second+" 0 "+third+" "+internal+" "+p.value];
+  if (p.k==="Switch"||p.k==="Rheostat") return [sense,
+    "Rset"+name+" "+internal+" "+second+" "+(p.k==="Switch"?(p.value?0.001:1e12):p.value)];
+  if (p.k==="I"||p.k==="L") return [sense,name+" "+internal+" "+second+" "+p.value];
   if (isMos(p.k))
     return [
       sense,

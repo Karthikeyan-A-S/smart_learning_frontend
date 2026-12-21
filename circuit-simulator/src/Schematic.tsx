@@ -9,7 +9,7 @@ import {
   pins,
   fmt,
   units,
-  isBjt,
+  mirrorScale, isBjt,
   isMeter,
   kinds,
 } from "./circuit";
@@ -32,9 +32,11 @@ function sourceValueLabel(p: Part) {
 }
 export function SymbolShape({
   kind,
+  closed = false,
   rotation = 0,
 }: {
   kind: Kind;
+  closed?: boolean;
   rotation?: number;
 }) {
   return (
@@ -45,7 +47,16 @@ export function SymbolShape({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {isMos(kind) ? (
+      {kind==="JFET" || kind==="PJFET" ? <>
+        <path d="M14 -36V-14H0V14H14V36 M-36 0H0"/>
+        <path fill="currentColor" d={kind==="JFET"?"M-2 0l-8 -4v8Z":"M-12 0l8 -4v8Z"}/>
+      </> : kind==="UJT" ? <path d="M14 -36V-14H0V14H14V36 M-36 0H-16L0 10M-9 10H0L-4 2"/>
+      : kind==="OpAmp" ? <path d="M-36 0H-20L12 -20V20L-20 0 M14 -36V-11H12 M14 36V11H12 M0 -9H7 M0 9H7 M3.5 5.5V12.5"/>
+      : kind==="L" ? <path d="M0 -36V-20 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 V36"/>
+      : kind==="I" ? <><circle r="18"/><path d="M0 -36V-18 M0 18V36 M0 -11V11 L-5 4 M0 11L5 4"/></>
+      : kind==="Switch" ? <><path d={closed?"M0 -36V36":"M0 -36V-12 M0 36V12 L-15 -10"}/><circle cy="-12" r="2"/><circle cy="12" r="2"/></>
+      : kind==="Rheostat" ? <path d="M0 -36V-21l-6 3 12 6 -12 6 12 6 -12 6 12 6 -12 6 6 3V36 M-15 14L15 -14H6 M15 -14V-5"/>
+      : isMos(kind) ? (
         <>
           <path d="M-36 0H-10 M-10 -14V14 M-4 -15v8m0 4v6m0 4v8 M-4 -12H14V-36 M-4 12H14V36 M14 12V0H2" />
           <path
@@ -514,7 +525,7 @@ export default function Schematic({
           {shown.map((p) => (
             <g key={p.id} transform={`translate(${p.x} ${p.y})`}>
               <g
-                transform={`rotate(${p.rotation})`}
+                transform={`rotate(${p.rotation}) scale(${mirrorScale(p).sx} ${mirrorScale(p).sy})`}
                 className={"part " + (sel === p.id ? "selected" : "")}
                 onPointerDown={(e) => {
                   if (tool === "current" && p.k !== "G") {
@@ -545,7 +556,7 @@ export default function Schematic({
                   height={p.k === "G" ? 32 : p.k === "R" ? 32 : 68}
                   rx="5"
                 />
-                <SymbolShape kind={p.k} rotation={p.rotation} />
+                <SymbolShape kind={p.k} closed={p.k==="Switch" && p.value===1} rotation={p.rotation} />
               </g>
               {(() => {
                 const { label } = partGeometry(p);
@@ -576,7 +587,7 @@ export default function Schematic({
                         y={label.y2}
                       >
                         {isDevice(p.k)
-                          ? deviceNames[p.k]
+                          ? p.k==="Switch" ? (p.value?"Closed":"Open") : ["L","I","Rheostat"].includes(p.k) ? fmt(p.value,units[p.k]) : deviceNames[p.k]
                           : isBjt(p.k)
                             ? "β " + p.value
                             : p.k === "V"

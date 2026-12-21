@@ -4,17 +4,17 @@ Open http://127.0.0.1:5175. The top navigation switches between a PDF lesson wor
 
 ## Start locally
 
-Use the sibling smart-backend service on port 8001. For a fresh backend terminal:
+Use the sibling backend service on port 8001. For a fresh backend terminal:
 
 ```powershell
-cd D:\smart_learning\smart-backend
+cd D:\smart_learning\backend
 .\.venv\Scripts\python.exe -B -m uvicorn main:app --host 127.0.0.1 --port 8001
 ```
 
-The backend reads its own .env for Groq lesson generation. The image endpoint runs without an API key. In a second terminal:
+The backend reads its own .env for Gemini or Groq lesson generation. The image endpoint runs without an API key. In a second terminal:
 
 ```powershell
-cd D:\smart_learning\smart-frontend
+cd D:\smart_learning\frontend
 npm ci
 npm run dev
 ```
@@ -39,3 +39,13 @@ node scripts/verify.mjs YOUR_COMPLETED_JOB_ID
 ```
 
 The check reads the saved job and actual PNG artifacts, substitutes the PDF submission response, exercises the ready-circuit graph and simulator with an RC fixture, sends the real vd.png image to the backend, and checks the mobile sidebar.
+
+## Visual review
+
+Choose Review circuit on an image or PDF figure. Select a symbol in the diagram or the component list. Use the inspector to change values, simulator rotation and terminal roles. Reverse terminals or mirror a three-pin device to change its electrical assignments. Rotation alone changes the drawing. Choose Add pin or Move, then click the diagram. Pins on the same numbered net are connected. Moving a marker leaves the net assignment intact. Choose New net to disconnect it. Switch to Edited connections to see the revised wiring. Set the initial component values and select Submit and save. The server runs a transient simulation. If it fails, fix the indicated problem and submit again. On success, Saved circuits lists the new version. Use Edit circuit to change the schematic directly and Save circuit to run the check again. Netlist downloads the saved JSON.
+
+## Diagram workspace
+
+Select a diagram thumbnail or the arrows under the PDF name. Choose Gemini or Groq to generate or replace that section's lesson. Delete lesson clears only the selected lesson. Delete all PDF lessons retains the source document, diagrams and saved circuits. Delete circuit removes all revisions of the selected save after confirmation.
+
+To draw a new wire, click **Connect pins** and select two terminal dots. The editor joins their electrical nets and keeps existing branches. Click the first dot again to deselect it, press Escape to cancel, or use Undo to remove the last change.

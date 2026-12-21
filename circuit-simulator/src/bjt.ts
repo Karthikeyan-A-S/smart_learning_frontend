@@ -10,7 +10,7 @@ export function characteristics(q: Part, op: number[], load: Load | null) {
   const from = Math.min(0, op[1], sign * limit),
     to = Math.max(0, op[1], sign * limit);
   const ib = [0, 1, 2, 3, 4].map(
-    (i) => i * baseStep * (op[4] === 0 ? sign : Math.sign(op[4])),
+    (i) => i * baseStep * (Math.abs(op[4]) < 1e-18 ? sign : Math.sign(op[4])),
   );
   const names = ib.map((_, i) => "@q" + i + "[ic]");
   const deck = [

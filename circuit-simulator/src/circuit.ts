@@ -22,6 +22,7 @@ export type Part = {
   y: number;
   value: number;
   rotation: number;
+  mirrored?: boolean;
   bias?: number;
   drive?: Drive;
   frequency?: number;
@@ -171,11 +172,17 @@ export function pins(p: Part) {
   if (isBjt(p.k)) return ["c", "b", "e"];
   return p.k === "G" ? ["a"] : ["a", "b"];
 }
+export function mirrorScale(p: Part) {
+  const active = p.mirrored && pins(p).length===3;
+  const lateral = p.k==="SCR" || p.k==="SensitiveSCR";
+  return {sx:active && lateral ? -1 : 1, sy:active && !lateral ? -1 : 1};
+}
 export function point(p: Part, t: string) {
   if (pins(p).length === 3) {
     const [top, side, low] = pins(p);
-    const x = t === side ? -36 : 14,
-      y = t === top ? -36 : t === low ? 36 : 0,
+    const {sx,sy}=mirrorScale(p);
+    const x = sx*(t === side ? -36 : 14),
+      y = sy*(t === top ? -36 : t === low ? 36 : 0),
       a = (p.rotation * Math.PI) / 180;
     return {
       x: p.x + Math.round(x * Math.cos(a) - y * Math.sin(a)),
@@ -220,7 +227,9 @@ export function validate(raw: unknown): Circuit {
           !["step", "sine", "square", "trigger"].includes(p.drive))) ||
       (p.frequency !== undefined &&
         (p.k !== "V" || !Number.isFinite(p.frequency) || p.frequency <= 0)) ||
-      ((isDevice(p.k) || isBjt(p.k)) && p.value <= 0) ||
+      (p.k==="Switch" ? ![0,1].includes(p.value) :
+       (isDevice(p.k) || isBjt(p.k)) && p.k!=="I" && p.value <= 0) ||
+      (p.mirrored !== undefined && (typeof p.mirrored !== "boolean" || (p.mirrored && pins(p).length!==3))) ||
       ids.has(p.id) ||
       ![p.x, p.y, p.value].every(Number.isFinite) ||
       Math.abs(p.x) > 5000 ||
@@ -338,8 +347,9 @@ export function prepare(
   };
   const src =
     c.parts.find((p) => p.id === c.acSource) ??
-    c.parts.find((p) => p.k === "V");
-  if (!src) throw Error("Place a step source to drive the circuit.");
+    c.parts.find((p) => p.k === "V") ?? c.parts.find(p=>p.k==="I");
+  if (ac && src?.k==="I") throw Error("AC analysis needs a voltage drive.");
+  if (!src) throw Error("Add a voltage or current source.");
   const attached = new Set(c.wires.flatMap(([a, b]) => [a, b]));
   const devices = c.parts.filter((p) => p.k !== "G");
   const edges = new Map<string, string[]>();
@@ -511,28 +521,30 @@ export function prepare(
     ];
     const collector = net(q.id + ".c"),
       emitter = net(q.id + ".e");
-    const connected = devices.filter(
-      (p) => p !== q && pins(p).some((t) => net(p.id + "." + t) === collector),
-    );
-    const resistor = connected.find((p) => p.k === "R");
     let load: { v: number; r: number } | null = null;
-    if (
-      resistor &&
-      connected.length === 1 &&
-      emitter === "0" &&
-      net(q.id + ".b") !== collector &&
-      collector !== emitter
-    ) {
-      const supply = pins(resistor)
-        .map((t) => net(resistor.id + "." + t))
-        .find((n) => n !== collector);
-      for (const v of devices.filter((p) => p.k === "V")) {
-        const a = net(v.id + ".a"),
-          b = net(v.id + ".b");
-        if (a === supply && b === "0")
-          load = { v: v.bias ?? 0, r: resistor.value };
-        if (b === supply && a === "0")
-          load = { v: -(v.bias ?? 0), r: resistor.value };
+    // Follow only a unique collector path. A voltmeter draws negligible
+    // current, while a series ammeter contributes its modeled shunt.
+    if (emitter==="0" && collector!==emitter && net(q.id+".b")!==collector) {
+      let node=collector, resistance=0, resistor=false;
+      const visited=new Set<Part>([q]);
+      while (node!=="0") {
+        const next=devices.filter(p=>!visited.has(p) && p.k!=="VM" &&
+          pins(p).some(t=>net(p.id+"."+t)===node));
+        if (next.length!==1) break;
+        const p=next[0];
+        if (p.k!=="R" && p.k!=="AM" && p.k!=="V") break;
+        const a=net(p.id+".a"), b=net(p.id+".b");
+        const other=a===node?b:a;
+        if (p.k==="V") {
+          if (other==="0" && resistor) load={v:(a===node?1:-1)*(p.bias??0),r:resistance};
+          break;
+        }
+        if (p.k==="R" && resistor) break;
+        if (p.k==="R") resistor=true;
+        resistance+=p.k==="AM"?1e-6:p.value;
+        visited.add(p);
+        node=other;
+        if (node===net(q.id+".b") || node===collector) break;
       }
     }
     return {

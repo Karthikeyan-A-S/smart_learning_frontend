@@ -71,7 +71,8 @@ function Plot({
         />
       ))}
       {dot && (
-        <g>
+        <g aria-label={onPick?"Selected sweep sample":"Q-point"}>
+          <title>{onPick?"Sweep sample":"Q-point"} · {fmt(dot[0],"V")} · {fmt(dot[1],"A")}</title>
           <path
             d={`M82 ${y(dot[1])}H${x(dot[0])}V177`}
             fill="none"
@@ -81,7 +82,7 @@ function Plot({
           <circle
             cx={x(dot[0])}
             cy={y(dot[1])}
-            r="5"
+            r="6"
             fill="#8045a4"
             stroke="white"
             strokeWidth="2"
@@ -151,7 +152,8 @@ export default function TransistorPanel({
     source = sources.find((p) => p.id === c.dcSource) ?? sources[0];
   const range = c.dcRange ?? [0, source?.bias && source.bias < 0 ? -5 : 5];
   const index = sample === null ? null : Math.min(rows.length - 1, sample);
-  const row = dc ? (index === null ? undefined : rows[index]) : rows[0];
+  const row = dc ? (index === null ? undefined : rows[index]) : rows[0]?.map(v=>Math.abs(v)<1e-18?0:v);
+  const steps=sources.filter(p=>(!p.drive || p.drive==="step") && p.value!==0 && !p.bias);
   const xy = (x: number, y: number) =>
     magnitude ? [Math.abs(x), Math.abs(y)] : [x, y];
   const lines: Line[] = dc
@@ -182,6 +184,13 @@ export default function TransistorPanel({
               ))}
           </select>
         </label>
+        {!dc && steps.length>0 && <>
+          <span>{steps.map(p=>p.id).join(", ")} at 0 V DC. Step amplitudes only affect waveforms.</span>
+          <button className="secondary" title="Move these step amplitudes to DC bias and set their amplitudes to zero"
+            onClick={()=>edit({...c,parts:c.parts.map(p=>steps.includes(p)?{...p,bias:p.value,value:0}:p)})}>
+            Convert steps to DC
+          </button>
+        </>}
         {dc ? (
           <>
             <label>
@@ -302,6 +311,7 @@ export default function TransistorPanel({
               </div>
             ) : (
               <div className="curve-key">
+                {row && <strong style={{color:"#713694"}}>Q · VCE {fmt(row[1],"V")} · IC {fmt(row[3],"A")}</strong>}
                 {curves.map((g, i) => (
                   <span key={i}>
                     <i style={{ background: colors[i] }} />
