@@ -1,14 +1,23 @@
-# Circuit Lab student frontend
+# Smart Learning
 
-Open http://127.0.0.1:5175. The top navigation switches between a PDF lesson workspace and standalone PNG/JPEG tracing.
+Open http://127.0.0.1:5175. See the [backend setup guide](../backend/README.md) for first admin setup. For the bundled app run `npm.cmd run build` in frontend, then `.\.venv\Scripts\python.exe serve.py` in backend. Use the split development commands below when editing the UI.
+
+## Classroom flow
+
+1. Admins create a teacher account in People. Students register on the sign-in page. They can use Circuit Image and Simulator without course enrollment.
+2. Teachers create a classroom and add students by exact email or register number. Verify the identity with the student before granting access. Email ownership is not verified by the local app.
+3. Create a course. Add a manual experiment, or upload to PDF library, review the source circuits and choose Add to course. Import PDF in the course imports all processed sections as drafts.
+4. Edit each draft. The editor supports headings, tables, lists, equations and a lab template. Model generation sends course evidence to the selected external provider. Use Student preview before publishing. The optional original PDF setting exposes every page only to full course recipients. Individual experiment grants expose published lessons and selected figures.
+5. Under Manage access assign a course or experiment to a classroom or individual. Removing membership leaves independent grants intact. Students interact with copies of published circuits.
+6. Verify with `node scripts/test-manual.mjs`, `node scripts/test-crossing.mjs`, `npm.cmd run test:sim` and the backend verify_school.py browser suite.
 
 ## Start locally
 
-Use the sibling backend service on port 8001. For a fresh backend terminal:
+Use the sibling backend service on port 8015. For a fresh backend terminal:
 
 ```powershell
 cd D:\smart_learning\backend
-.\.venv\Scripts\python.exe -B -m uvicorn main:app --host 127.0.0.1 --port 8001
+.\.venv\Scripts\python.exe -B -m uvicorn main:app --host 127.0.0.1 --port 8015
 ```
 
 The backend reads its own .env for Gemini or Groq lesson generation. The image endpoint runs without an API key. In a second terminal:
@@ -28,17 +37,6 @@ PDF uploads return a job ID. The page polls the backend and opens the first less
 A ready circuit uses the extracted netlist for its schematic, simulation and Interact handoff. The lesson preview runs the simulator's ngspice transient analysis and shows probe voltage versus time. A matching voltage/time graph caption selects Simulation first. Generic captions, multiple circuits or other quantities select the PDF graph first. Graph selectors allow comparison without assuming that a graph is electrically linked to a particular circuit. Review cases use the PDF figure and graph. Explicit, unambiguous resistor or capacitor assignments such as R1 = 4.7 kΩ in a single-circuit experiment can supply starting values. Unlabelled equipment ratings are not component assignments.
 
 Circuit Image sends the original file to POST /circuits/netlist and displays the source image next to the component table. Interact opens a ready netlist in the bundled simulator. Return to experiment or circuit preview restores the previous view. The uploaded image preview lasts for the current page session.
-
-## Browser verification
-
-With the backend running, build the frontend and run the following. Supply the ID of a completed review-case PDF job with a graph and source circuit (the Expt_1.pdf fixture). Chrome must be installed.
-
-```powershell
-npm run build
-node scripts/verify.mjs YOUR_COMPLETED_JOB_ID
-```
-
-The check reads the saved job and actual PNG artifacts, substitutes the PDF submission response, exercises the ready-circuit graph and simulator with an RC fixture, sends the real vd.png image to the backend, and checks the mobile sidebar.
 
 ## Visual review
 

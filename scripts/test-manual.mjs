@@ -14,11 +14,15 @@ try{
     pins:[100,180,300,380].map((x,i)=>({component:'r'+Math.floor(i/2),id:'p'+i,point:[x,120],group:i}))};
   const data={job_id:'test',experiments:[1,2].map(i=>({title:'Sample',text:'',figures:[{
     id:'f'+i,caption:'Circuit '+i,page:1,kind:'circuit',image_url:'/figure',netlist:{status:'needs_review'},review}]}))};
+  let uploaded=false;
   await page.route('**/api/**',route=>{
     const req=route.request(),url=new URL(req.url());
     const send=json=>route.fulfill({json});
+    if(url.pathname==='/api/auth/me')return send({user:{id:1,role:'teacher',name:'Teacher'}});
+    if(url.pathname==='/api/school')return send({courses:[],rooms:[],grants:[],users:[],manuals:uploaded?[{id:'test',name:'Lab',status:'pending'}]:[]});
+    if(url.pathname==='/api/circuits/saved')return send([]);
     if(url.pathname==='/api/jobs'){
-      assert.equal(url.searchParams.get('provider'),'none');
+      uploaded=true;assert.equal(url.searchParams.get('provider'),'none');
       return send({job_id:'test'});
     }
     if(url.pathname==='/api/jobs/test')return send({status:'succeeded'});
@@ -35,7 +39,7 @@ try{
     }
     return route.fulfill({status:404,json:{}});
   });
-  await page.goto('http://127.0.0.1:'+server.httpServer.address().port);
+  await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/#pdf');
   await page.getByLabel('Import lessons').selectOption('none');
   await page.locator('input[type=file]').setInputFiles({name:'Lab.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1')});
   await page.locator('.child').last().click();
