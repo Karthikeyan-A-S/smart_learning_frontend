@@ -139,6 +139,8 @@ try {
     user = { id: 1, name: 'Sample', email: 'test@example.org', role: ['student', 'teacher', 'admin'][i % 3], palette }
     await page.evaluate(theme => localStorage.setItem('sl.theme', theme), i % 2 ? 'dark' : 'light')
     await page.reload()
+    await page.getByRole('button', { name: /How it works/ }).waitFor()
+    if (i === 0) await shot('about-hero-light')
     if (i === 1) await shot('about-hero')
     await open()
     await page.getByRole('button', { name: 'Drop sample PDF' }).waitFor()

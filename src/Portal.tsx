@@ -223,16 +223,16 @@ function TourLink() {
 }
 function AboutPipelineHero() {
   const stages = [
-    ['1 · PDF Split', '#ffcf70'],
-    ['2 · OpenCV', '#63e6be'],
-    ['3 · YOLO + OCR', '#70d6ff'],
-    ['4 · Wire Trace', '#c7b5ff'],
-    ['5 · Netlist JSON', '#74ebca'],
-    ['6 · Lesson AI', '#b8b5ff'],
-    ['7 · ngspice', '#63e6be']
+    ['1 · PDF Split', '#d19442'],
+    ['2 · Clean Scan', '#2b9e8a'],
+    ['3 · OCR + YOLO', '#3b9dc2'],
+    ['4 · Wire Trace', '#8b7cf6'],
+    ['5 · Netlist JSON', '#2b9e8a'],
+    ['6 · Lesson AI', '#7679e0'],
+    ['7 · ngspice', '#2b9e8a']
   ] as const
   return (
-    <div className="about-pipeline-hero">
+    <section className="about-pipeline-hero" aria-label="Interactive pipeline preview">
       <div className="about-pipeline-top">
         <div>
           <span className="about-pipeline-kicker">Interactive Pipeline Walkthrough</span>
@@ -240,30 +240,40 @@ function AboutPipelineHero() {
         </div>
         <TourLink />
       </div>
-      <svg className="about-pipeline-preview" viewBox="0 0 920 138" aria-hidden="true">
-        {/* Top Context Bus Pipe */}
-        <path d="M76 58 V18 Q76 12 84 12 H738 Q746 12 746 18 V58" fill="none" stroke="#28425c" strokeWidth="6" />
-        <path d="M76 58 V18 Q76 12 84 12 H738 Q746 12 746 18 V58" fill="none" stroke="#ffcf70" strokeWidth="2.2" strokeDasharray="6 6" className="about-pipe-flow" />
-        <rect x="320" y="3" width="180" height="18" rx="9" fill="#172434" stroke="#ffcf70" strokeOpacity="0.6" />
-        <text x="410" y="15" textAnchor="middle" fill="#ffcf70" fontSize="9.5" fontWeight="800">AIM → CONTEXT PIPE → LESSON AI</text>
-        {/* Main Horizontal Pipe */}
-        <line x1="76" y1="68" x2="846" y2="68" stroke="#1e354d" strokeWidth="10" strokeLinecap="round" />
-        <line x1="76" y1="68" x2="846" y2="68" stroke="#63e6be" strokeWidth="3.5" strokeDasharray="8 9" className="about-pipe-flow" />
+      <svg className="about-pipeline-preview" viewBox="0 0 920 140" aria-hidden="true">
+        <defs>
+          <linearGradient id="aboutPipeGrad" gradientUnits="userSpaceOnUse" x1="76" y1="68" x2="844" y2="68">
+            <stop offset="0%" stopColor="#d19442" />
+            <stop offset="20%" stopColor="#2b9e8a" />
+            <stop offset="40%" stopColor="#3b9dc2" />
+            <stop offset="60%" stopColor="#8b7cf6" />
+            <stop offset="80%" stopColor="#2b9e8a" />
+            <stop offset="100%" stopColor="#2b9e8a" />
+          </linearGradient>
+        </defs>
+        {/* Top Context Bus Pipe: 1 · PDF Split (76) -> 6 · Lesson AI (716) */}
+        <path d="M76 58 V20 Q76 13 84 13 H708 Q716 13 716 20 V58" fill="none" className="about-pipe-casing" strokeWidth="5.5" />
+        <path d="M76 58 V20 Q76 13 84 13 H708 Q716 13 716 20 V58" fill="none" stroke="#d19442" strokeOpacity="0.82" strokeWidth="2" strokeDasharray="6 6" className="about-pipe-flow" />
+        <rect x="306" y="4" width="180" height="19" rx="9.5" className="about-bus-pill" />
+        <text x="396" y="16.5" textAnchor="middle" className="about-bus-label">AIM → CONTEXT PIPE → LESSON AI</text>
+        {/* Main Horizontal Chromatic Pipe */}
+        <line x1="76" y1="68" x2="844" y2="68" className="about-pipe-casing" strokeWidth="9" strokeLinecap="round" />
+        <line x1="76" y1="68" x2="844" y2="68" stroke="url(#aboutPipeGrad)" strokeWidth="3.2" strokeDasharray="8 9" className="about-pipe-flow" />
         {/* Reference Sidetrack */}
-        <path d="M76 80 V116 Q76 124 84 124 H182" fill="none" stroke="#4d647c" strokeWidth="2.2" strokeDasharray="4 4" />
-        <text x="190" y="128" fill="#8ea6be" fontSize="10.5" fontWeight="700">Tables &amp; printed curves kept separate</text>
+        <path d="M76 80 V116 Q76 124 84 124 H182" fill="none" className="about-sidetrack" strokeWidth="1.8" strokeDasharray="4 4" />
+        <text x="190" y="128" className="about-muted-label">Tables &amp; printed curves kept separate</text>
         {stages.map(([label, color], i) => {
           const x = 76 + i * 128
           return (
             <g key={label} transform={`translate(${x} 68)`}>
-              <circle r="13" fill="#0c1b29" stroke={color} strokeWidth="2.5" />
-              <circle r="5" fill={color} />
-              <text y="28" textAnchor="middle" fill="#dce8f4" fontSize="11" fontWeight="700">{label}</text>
+              <circle r="12.5" className="about-node-ring" stroke={color} strokeWidth="2.2" />
+              <circle r="4.6" fill={color} />
+              <text y="28" textAnchor="middle" className="about-stage-label">{label}</text>
             </g>
           )
         })}
       </svg>
-    </div>
+    </section>
   )
 }
 function About({showTour=true}) {
