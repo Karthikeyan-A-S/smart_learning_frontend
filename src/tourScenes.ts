@@ -55,73 +55,73 @@ export const scenes: readonly SceneSpec[] = [
     id: 'read-labels',
     chapter: 1,
     shortLabel: 'OCR & Units',
-    title: 'Read all 4 labels & save text mask',
+    title: 'Detect all 4 labels in one pass & save mask',
     method: 'CRAFT + PARSeq · RapidOCR',
-    duration: 6.5,
+    duration: 6,
     pipeOut: 'Texts + mask',
     accent: '#ffd166',
     story: [
-      'CRAFT locks onto V1, 5 V, R1 · 1 kΩ, and D1 on the clean paper image.',
-      'PARSeq & RapidOCR decode all four labels and convert 1 kΩ to 1000 Ω.',
-      'Text coordinates are saved as a mask for wire tracing while labels stay visible for YOLO.'
+      'CRAFT spots all 4 text regions across the whole paper in a single pass.',
+      'PARSeq & RapidOCR decode V1, 5 V, D1, and convert 1 kΩ to 1000 Ω.',
+      'Text coordinates are saved as a mask for Wire Trace while labels stay visible.'
     ],
-    highlights: ['4 targets: V1, 5 V, R1, D1', '1 kΩ × 1,000 = 1000 Ω', 'Mask saved for Wire Trace'],
+    highlights: ['Single-pass CRAFT heatmap', '1 kΩ × 1,000 = 1000 Ω', 'Mask saved for Wire Trace'],
     detail:
-      'In backend pipeline.py, OCR runs on the preprocessed grayscale image alongside YOLO detection. Detected text polygons prepare text_mask for wire skeletonization later, keeping the grayscale drawing intact for component detection and orientation.'
+      'In reference_ocr.py, CRAFT runs one forward pass over the full frame to propose all word boxes simultaneously, then PARSeq crops and recognizes each box and RapidOCR confirms SI units.'
   },
   {
     id: 'find-symbols',
     chapter: 1,
     shortLabel: 'YOLO26m',
-    title: 'Detect & crop all 4 components',
+    title: 'Single-shot detection & crop of all 4 parts',
     method: 'YOLO26m · 29 classes',
-    duration: 7.5,
+    duration: 6,
     pipeOut: '4 component crops',
     accent: '#70d6ff',
     story: [
-      'YOLO26m scans the same clean paper image with labels intact.',
-      'Tight boxes lock onto battery_plates, resistor, gnd, and diode.',
+      'YOLO26m detects every component in one forward pass on the clean image.',
+      'Tight boxes lock onto voltage, resistor, gnd, and diode simultaneously.',
       'All 4 components are cropped and sent forward to OrientationNet.'
     ],
-    highlights: ['Crops: V1, R1, G1, D1', 'Labels preserved on scan', 'mAP50 93.96% · 29 classes'],
+    highlights: ['Single-pass detection', 'Crops: V1, R1, G1, D1', 'mAP50 93.96% · 29 classes'],
     detail:
-      'YOLO26m runs on the full preprocessed frame (29 trained classes, 93.96% validation mAP50) and crops every detected symbol—battery_plates, resistor, gnd, and diode—for OrientationNet V3.'
+      'YOLO26m runs a single forward pass on the full preprocessed frame (labels intact) and crops voltage (V1), resistor (R1), gnd (G1), and diode (D1) for OrientationNet V3.'
   },
   {
     id: 'orient-diode',
     chapter: 1,
     shortLabel: 'Orientation',
-    title: 'Classify crop directions & diode polarity',
+    title: 'Orient all 4 crops & assign pin roles',
     method: 'OrientationNet v3 · MobileNetV3',
-    duration: 8.5,
+    duration: 6.5,
     pipeOut: 'Oriented parts',
     accent: '#ff8fa3',
     story: [
-      'OrientationNet checks each of the 4 cropped components from YOLO26m.',
-      'Directed parts check 4 cardinal directions (up, right, down, left); resistors check 2 axes.',
-      'D1 locks Down (cathode k at bottom)—blocking reverse and conducting forward.'
+      'OrientationNet inspects all 4 crops from YOLO26m.',
+      'V1 locks Up (+ top), R1 locks Horizontal, G1 locks Down, and D1 locks Down.',
+      'Terminal roles (a, b, k) are assigned—ensuring forward flow a → k.'
     ],
-    highlights: ['4 cardinal directions (↑ → ↓ ←)', '2 resistor axes (horiz / vert)', '97.62% val accuracy'],
+    highlights: ['V1: up · R1: horizontal', 'G1: down · D1: down (a → k)', '97.62% val accuracy'],
     detail:
-      'Per orientation_v3/schema.json, diode, gnd, and battery_plates each have 4 direction states (right, down, left, up), and resistor has 2 axis states (horizontal, vertical). Validation accuracy 97.62% (1,393/1,427).'
+      'Per orientation_v3/schema.json, voltage, gnd, and diode use 4 cardinal directions (right, down, left, up) and resistor uses 2 axes (horizontal, vertical). Validation accuracy 97.62% (1,393/1,427).'
   },
   {
     id: 'wire-trace',
     chapter: 2,
     shortLabel: 'Wire Trace',
-    title: 'Skeletonize wires, trace nodes & check crossings',
+    title: 'Erase symbols, keep 7 pins & trace nodes',
     method: 'scikit-image · Topology',
     duration: 12,
     pipeOut: 'Nodes N1, N2, GND',
     accent: '#c7b5ff',
     story: [
-      'Mask symbol bodies while keeping 6 pin anchors, then erode wires to 1 px.',
-      'Color flood-fill traces uninterrupted nets: N1, N2, and Ground.',
+      'Apply text mask, remove all 4 symbol bodies keeping 7 pin anchors, and erode wires to 1 px.',
+      'Color flood-fill traces uninterrupted nets: N1, N2, and Ground (G1.a).',
       'Check wire crossings: a dot welds two wires into one shared node.'
     ],
-    highlights: ['1 px wire skeleton', 'Flood-fill N1 · N2 · GND', 'Bridge vs. Junction check'],
+    highlights: ['7 pin anchors (incl. G1.a)', 'Flood-fill N1 · N2 · GND', 'Bridge vs. Junction check'],
     detail:
-      'Skeletonization thins thick ink while preserving connectivity. Bends stay on the same node, while each resistor or diode separates potentials. Teachers can verify or toggle crossing dots in Review.'
+      'cut_symbols() saves contacts around all 4 components (including Ground pin G1.a) before erasing every symbol body. Skeletonization thins wires to 1 px, and topology traces N1, N2, GND and crossing dots.'
   },
   {
     id: 'build-netlist',
