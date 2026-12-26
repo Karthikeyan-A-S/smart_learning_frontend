@@ -495,37 +495,52 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
   )
 }
 
-/* Stage 3: YOLO26m Radar Scan + Target Reticles */
+/* Stage 3: YOLO26m Radar Scan + Tight Target Reticles (4 classes including Ground) */
 function SceneYolo({ p }: { p: number }) {
-  const radarX = 165 + ramp(p, 0.08, 0.78) * 630
-  const boxes: readonly { x: number; y: number; w: number; h: number; label: string; tagX: number; tagY: number; at: number }[] = [
-    { x: 248, y: 204, w: 94, h: 54, label: 'V1 · Battery', tagX: 295, tagY: 300, at: 0.22 },
-    { x: 405, y: 118, w: 138, h: 54, label: 'R1 · Resistor', tagX: 474, tagY: 94, at: 0.46 },
-    { x: 602, y: 194, w: 82, h: 74, label: 'D1 · Diode', tagX: 643, tagY: 292, at: 0.68 }
+  const radarX = 160 + ramp(p, 0.06, 0.72) * 635
+  // Exact bounding boxes mapped to <g transform="translate(220 74) scale(0.84)">
+  const boxes: readonly {
+    x: number
+    y: number
+    w: number
+    h: number
+    label: string
+    tagX: number
+    tagY: number
+    at: number
+    color: string
+  }[] = [
+    { x: 272, y: 207, w: 81, h: 45, label: 'V1 · Battery', tagX: 204, tagY: 229, at: 0.18, color: '#d97706' },
+    { x: 433, y: 123, w: 112, h: 45, label: 'R1 · Resistor', tagX: 489, tagY: 94, at: 0.36, color: '#0284c7' },
+    { x: 456, y: 322, w: 57, h: 41, label: 'G1 · Ground', tagX: 582, tagY: 344, at: 0.39, color: '#0d9488' },
+    { x: 620, y: 197, w: 74, h: 65, label: 'D1 · Diode', tagX: 754, tagY: 229, at: 0.56, color: '#7c3aed' }
   ]
   const foundCount = boxes.filter(b => p >= b.at).length
 
   return (
     <g>
+      {/* Clean Paper Sheet from Stage 2 */}
+      <rect x="138" y="56" width="684" height="330" rx="14" fill="#ffffff" stroke={SKY} strokeWidth="2" />
+
       <g transform="translate(220 74) scale(0.84)">
-        <Schematic hideLabels={1} />
+        <Schematic print inkColor="#071522" wireWidth={4.4} hideLabels={1} showGround />
       </g>
 
       {/* Radar sweep line */}
-      {p < 0.85 && (
-        <g opacity={1 - ramp(p, 0.76, 0.85)}>
-          <rect x={radarX - 24} y="48" width="48" height="334" fill={SKY} fillOpacity="0.1" />
-          <line x1={radarX} y1="48" x2={radarX} y2="382" stroke={SKY} strokeWidth="2.5" strokeDasharray="6 4" />
+      {p < 0.8 && (
+        <g opacity={1 - ramp(p, 0.72, 0.8)}>
+          <rect x={radarX - 20} y="62" width="40" height="318" fill={SKY} fillOpacity="0.16" />
+          <line x1={radarX} y1="62" x2={radarX} y2="380" stroke="#0284c7" strokeWidth="2.5" strokeDasharray="6 4" />
         </g>
       )}
 
-      {/* Detection Reticles */}
-      {boxes.map((b, i) => {
-        const t = easeOutBack(ramp(p, b.at, b.at + 0.14))
+      {/* Tight Detection Bounding Boxes */}
+      {boxes.map(b => {
+        const t = easeOutBack(ramp(p, b.at, b.at + 0.12))
         if (t <= 0.02) return null
         const cx = b.x + b.w / 2
         const cy = b.y + b.h / 2
-        const s = 1.25 - 0.25 * t
+        const s = 1.2 - 0.2 * t
         return (
           <g key={b.label} opacity={Math.min(1, t * 1.4)}>
             <g transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
@@ -535,23 +550,23 @@ function SceneYolo({ p }: { p: number }) {
                 y={b.y}
                 width={b.w}
                 height={b.h}
-                rx="8"
-                stroke={GOLD}
+                rx="5"
+                stroke={b.color}
                 strokeWidth="2.4"
-                fill={GOLD}
-                fillOpacity="0.12"
+                fill={b.color}
+                fillOpacity="0.13"
               />
-              {/* Corner ticks */}
+              {/* Crisp corner ticks */}
               <path
-                d={`M${b.x} ${b.y + 12}V${b.y}h12 M${b.x + b.w - 12} ${b.y}h12v12 M${b.x} ${b.y + b.h - 12}v12h12 M${b.x + b.w - 12} ${b.y + b.h}h12v-12`}
-                stroke="#fff"
-                strokeWidth="2.5"
+                d={`M${b.x} ${b.y + 9}V${b.y}h9 M${b.x + b.w - 9} ${b.y}h9v9 M${b.x} ${b.y + b.h - 9}v9h9 M${b.x + b.w - 9} ${b.y + b.h}h9v-9`}
+                stroke="#0f172a"
+                strokeWidth="2.2"
                 fill="none"
               />
             </g>
             <g transform={`translate(${b.tagX} ${b.tagY})`}>
-              <rect x="-56" y="-12" width="112" height="24" rx="12" fill="#0d2133" stroke={GOLD} strokeWidth="1.6" />
-              <text y="4" textAnchor="middle" fill={GOLD} fontSize="12" fontWeight="750">
+              <rect x="-52" y="-12" width="104" height="24" rx="12" fill="#0d1e2e" stroke={b.color} strokeWidth="1.8" />
+              <text y="4" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="750">
                 {b.label}
               </text>
             </g>
@@ -560,10 +575,10 @@ function SceneYolo({ p }: { p: number }) {
       })}
 
       {/* Telemetry pill */}
-      <g transform="translate(734 42)">
-        <rect x="-112" y="-14" width="224" height="28" rx="14" className="stage-hud-pill" />
-        <text y="4" textAnchor="middle" fill={SKY} fontSize="11.5" fontWeight="750">
-          YOLO26m · {foundCount}/3 LOCKED · 29 CLASSES
+      <g transform="translate(702 36)">
+        <rect x="-118" y="-14" width="236" height="26" rx="13" className="stage-hud-pill" />
+        <text y="3" textAnchor="middle" fill={SKY} fontSize="11" fontWeight="800">
+          YOLO26m · {foundCount}/4 LOCKED · 29 CLASSES
         </text>
       </g>
     </g>

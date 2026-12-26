@@ -75,7 +75,7 @@ try {
     }
     if (i === 2) {
       await setTimeline(23)
-      assert.equal(await page.locator('.story-picture .yolo-box').count(), 3)
+      assert.equal(await page.locator('.story-picture .yolo-box').count(), 4)
       await shot('step2-yolo')
     }
     if (i === 5) {

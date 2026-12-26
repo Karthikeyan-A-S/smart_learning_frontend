@@ -58,16 +58,16 @@ export const scenes: readonly SceneSpec[] = [
     title: 'Detect every electronic component',
     method: 'YOLO26m · 29 classes',
     duration: 8.5,
-    pipeOut: '3 symbol boxes',
+    pipeOut: '4 symbol boxes',
     accent: '#70d6ff',
     story: [
-      'YOLO26m sweeps the cleaned schematic in a single pass.',
-      'Target reticles lock onto Battery V1, Resistor R1, and Diode D1.',
-      'Each bounding box passes its component crop forward.'
+      'YOLO26m sweeps the cleaned paper image in a single pass.',
+      'Tight bounding boxes lock onto Battery, Resistor, Ground, and Diode.',
+      'All 4 detected components pass forward down the pipeline.'
     ],
-    highlights: ['V1 · Battery', 'R1 · Resistor', 'D1 · Diode (mAP50 93.96%)'],
+    highlights: ['V1 · Battery & R1 · Resistor', 'D1 · Diode & Ground', 'mAP50 93.96% · 29 classes'],
     detail:
-      '29 trained component classes. Best validation checkpoint (epoch 4) reached 95.20% precision, 91.57% recall, 93.96% mAP50, and 82.98% mAP50–95 across validation detections.'
+      '29 trained component classes including Ground. Best validation checkpoint (epoch 4) reached 95.20% precision, 91.57% recall, 93.96% mAP50, and 82.98% mAP50–95 across validation detections.'
   },
   {
     id: 'read-labels',
