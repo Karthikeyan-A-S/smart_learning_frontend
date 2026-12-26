@@ -1,12 +1,13 @@
+import {LessonReview} from './VisualReview';
 import {useCircuit} from './SavedCircuits';
 import {useState,useMemo} from 'react';
 import {BookOpen, Activity} from 'lucide-react';
 import {ManualReview,Diagram,Plot,Values,Launch,Notice,inspect} from './Simulation';
 import {pdfValues} from './pdfValues';
 export function SourceImage({fig}){
-  return <figure><img className="source-img" src={'/api'+fig.image_url} alt={fig.caption}/><figcaption>{fig.caption} · PDF page {fig.page}</figcaption></figure>
+  return <figure><img className="source-img" src={'/api'+fig.image_url} alt={fig.caption}/><figcaption>{fig.caption}{fig.page?' - PDF page '+fig.page:''}</figcaption></figure>
 }
-export function Figures({experiment,onLaunch,readOnly=false}){
+export function Figures({experiment,onLaunch,readOnly=false,display="all",onCircuitChange=null,lessonReview=null}){
   const circuits=experiment.figures.filter(f=>f.kind==='circuit'),graphs=experiment.figures.filter(f=>f.kind==='graph');
   const [cid,setCid]=useState(circuits.find(f=>f.id===experiment.figure_ref)?.id || circuits[0]?.id);
   const [gid,setGid]=useState(graphs.find(f=>f.id===experiment.figure_ref)?.id || graphs[0]?.id);
@@ -20,15 +21,17 @@ export function Figures({experiment,onLaunch,readOnly=false}){
   // Generic captions do not establish that the PDF axes match the transient probe.
   const match=circuits.length===1 && /voltage|vout/i.test(g?.caption || '') && /\btime\b|\btransient\b/i.test(g?.caption || '');
   const tab=choice || (ready && (!g || match)?'simulation':'pdf');
-  return <div className="figuregrid">{c && <section className="card"><div className="cardhead"><h3>Circuit diagram</h3>{ready && <Launch net={ready} onLaunch={net=>onLaunch(net,saved||{id:circuitId})}/>}</div>
-    {circuits.length>1 && <select aria-label="Circuit figure" value={cid} onChange={e=>{setCid(e.target.value);choose(null)}}>{circuits.map(f=><option key={f.id} value={f.id}>{f.caption} · p. {f.page}</option>)}</select>}
+  if(display==="graph" && !g && !ready)return null;
+  return <div className="figuregrid">{display!=="graph" && c && <section className="card"><div className="cardhead"><h3>Circuit diagram</h3>{ready && <Launch net={ready} onLaunch={net=>onLaunch(net,saved||{id:circuitId})}/>}</div>
+    {circuits.length>1 && <select aria-label="Circuit figure" value={cid} onChange={e=>{setCid(e.target.value);onCircuitChange?.(e.target.value);choose(null)}}>{circuits.map(f=><option key={f.id} value={f.id}>{f.caption} · p. {f.page}</option>)}</select>}
     {ready?<Diagram net={ready}/>:<SourceImage fig={c}/>}
     {!ready && <Notice>{reason}</Notice>}
     {ready && <details><summary>Original {c.attached?'uploaded image':'PDF figure'}</summary><SourceImage fig={c}/></details>}
+    {lessonReview && <LessonReview key={c.id} figure={c} {...lessonReview}/>}
     {!readOnly && <ManualReview circuitId={circuitId} title={(experiment.title||"Experiment")+" · "+c.id} review={c.review} key={c.id} source={'/api'+c.image_url} net={ready || c.netlist} onLaunch={onLaunch}/>}
     <details><summary>Component values</summary><Values net={ready || c.netlist?.candidate}/>{!saved && c.assumptions?.map(a=><p key={a}>{a}</p>)}</details>
   </section>}
-  {(g || ready) && <section className="card"><div className="cardhead"><h3>Graph</h3><Activity size={18}/></div>
+  {display!=="circuit" && (g || ready) && <section className="card"><div className="cardhead"><h3>Graph</h3><Activity size={18}/></div>
     <div className="tabs">{ready && <button aria-pressed={tab==='simulation'} onClick={()=>choose('simulation')}>Simulation</button>}{g && <button aria-pressed={tab==='pdf'} onClick={()=>choose('pdf')}>PDF graph</button>}</div>
     <div className="tabpanel" key={tab}>{tab==='simulation' && ready ? <Plot net={ready}/> : g && <>{graphs.length>1 && <select aria-label="PDF graph" value={gid} onChange={e=>{setGid(e.target.value);choose(null)}}>{graphs.map(f=><option key={f.id} value={f.id}>{f.caption} · p. {f.page}</option>)}</select>}<SourceImage fig={g}/></>}</div>
   </section>}</div>

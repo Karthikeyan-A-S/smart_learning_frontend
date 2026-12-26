@@ -4,7 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#18232d" />
-    <title>Fluxbench · Circuit Simulator</title>
+    <script>
+      function syncTheme() {
+        document.documentElement.dataset.theme = localStorage.getItem('sl.theme') || 'light';
+        if (window.frameElement) {
+          const parentRoot = parent.document.documentElement;
+          for (const key of ['--brand', '--glow', '--wire-light', '--wire-dark']) {
+            document.documentElement.style.setProperty(key, parentRoot.style.getPropertyValue(key));
+          }
+        }
+      }
+      if (window.frameElement) {
+        new MutationObserver(syncTheme).observe(parent.document.documentElement, {
+          attributes: true, attributeFilter: ['data-palette']
+        });
+      }
+      syncTheme();
+      window.addEventListener('storage', syncTheme);
+    </script>
+    <title>Workbench · Circuit Simulator</title>
     <link rel="icon" href="data:," />
   </head>
   <body style="margin: 0">

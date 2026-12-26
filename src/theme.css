@@ -1,0 +1,466 @@
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #2b5878;
+  cursor: pointer;
+}
+.sl-auth .theme-toggle {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 2;
+}
+.theme-toggle:hover {
+  background: #e7f2fb;
+}
+.signal-flow {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sl-welcome .signal-flow {
+    display: block;
+    stroke: #fff9df;
+    stroke-width: 3;
+    stroke-dasharray: 5 95;
+    filter: drop-shadow(0 0 3px #f9cb86);
+    animation: signal 4s linear infinite;
+  }
+  .lamp-light {
+    animation: lamp-glow 4s ease-in-out infinite;
+  }
+}
+@keyframes signal {
+  to {stroke-dashoffset: -100}
+}
+@keyframes lamp-glow {
+  0%, 100% {opacity:.58}
+  50% {opacity:1}
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e8eef7;
+  --soft: #afbed0;
+  --line: #2c3440;
+  --indigo: #8bc9ff;
+  --mist: #000;
+  --panel: #101317;
+  --raised: #191f27;
+  --highlight: #1b334a;
+  --accent-text: #acd9ff;
+  background: #000;
+  scrollbar-color: #485567 #000;
+}
+html[data-theme='dark'] {
+  & body,
+  & .sl-app,
+  & .sl-auth,
+  & .sl-work,
+  & .sl-loading {
+    background: #000;
+    color: var(--ink);
+  }
+  & .sl-app * {
+    scrollbar-color: #495766 transparent;
+  }
+  & .sl-app :is(.sl-side, .sl-person, .sl-bar) {
+    background: #080a0d;
+    color: var(--soft);
+    border-color: var(--line);
+  }
+  &
+    :is(.sl-app, .sl-auth)
+    :is(
+      .sl-logo,
+      .sl-side nav a,
+      .sl-tree a,
+      .sl-tree summary,
+      .sl-tree details[open] summary,
+      .sl-person strong,
+      .sl-bar b,
+      .sl-card,
+      .sl-stats a,
+      .sl-stats b,
+      .sl-stats span,
+      .sl-list a,
+      .manual-item a,
+      .person-card,
+      .sl-title
+    ) {
+    color: var(--ink);
+  }
+  &
+    .sl-app
+    :is(
+      .sl-side nav a.selected,
+      .sl-side nav a:hover,
+      .sl-tree .current,
+      .sl-tree a:hover,
+      .sl-tree summary:hover,
+      .sl-bar small,
+      .sl-person > span,
+      .sl-pill,
+      .lesson-switch [aria-current],
+      .manual-heading span
+    ) {
+    background: var(--highlight);
+    color: var(--accent-text);
+  }
+  &
+    :is(.sl-app, .sl-auth)
+    :is(
+      .sl-kicker,
+      .sl-side > .sl-kicker,
+      .sl-person small,
+      .about-link summary,
+      .about-lab h3,
+      .sl-link,
+      .sl-back,
+      .sl-steps a,
+      .manual-item svg,
+      .sl-actions a,
+      .rail-toggle,
+      .sl-side .sl-icon,
+      .sl-tree svg,
+      .brand-mark
+    ) {
+    color: var(--accent-text);
+  }
+  &
+    :is(.sl-app, .sl-auth)
+    :is(
+      .about-lab,
+      .sl-form label,
+      .provider,
+      .manual-item small,
+      .sl-list small,
+      .sl-stats span,
+      .sl-card small,
+      .library-title p,
+      .manual-library p,
+      .drop p,
+      .import-options p,
+      .sl-share,
+      .muted,
+      .lesson-switch small
+    ) {
+    color: var(--soft);
+  }
+  &
+    .sl-app
+    :is(
+      .sl-card,
+      .sl-list,
+      .sl-list > *,
+      .sl-paper,
+      .sl-empty,
+      .sl-modal,
+      .sl-stats > a,
+      .sl-title,
+      .sl-back,
+      .lesson-switch button,
+      .person-card,
+      .user-access,
+      .directory-row,
+      .uploadcard,
+      .card,
+      .manual-library,
+      .recent,
+      .queue-row,
+      .lesson-controls,
+      .lesson-ribbon,
+      .block-body,
+      .review-dialog,
+      .review-grid,
+      .review-tools,
+      .sim-return,
+      .saved-list,
+      .tools-area aside,
+      .lessonview,
+      .empty
+    ) {
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  &
+    :is(.sl-app, .sl-auth)
+    :is(
+      input:not([type='checkbox'], [type='radio']),
+      textarea,
+      select,
+      .theme-toggle,
+      .sl-actions a,
+      .secondary,
+      .sl-icon,
+      .sl-actions button:not(.sl-primary),
+      .sl-modal button:not(.sl-primary),
+      .sl-list button,
+      .review-body button:not(.primary),
+      .drop,
+      .uploadicon,
+      .ribbon-header,
+      .tabs button,
+      .lesson-ribbon button:not(.sl-primary),
+      .lesson-ribbon .shade,
+      .manual-item button,
+      .list-switch,
+      .sl-toolbar button
+    ) {
+    background: var(--raised);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  & :is(.sl-auth, .sl-app) :is(.sl-primary, button.primary, .tabs button[aria-pressed='true']) {
+    background: #236797;
+    color: #fff;
+    border-color: #337faf;
+  }
+  &
+    .sl-app
+    :is(
+      .sl-list > a:hover,
+      .sl-list > button:hover,
+      .sl-actions a:hover,
+      .sl-card:hover,
+      .lesson-ribbon button[aria-pressed='true'],
+      .lesson-ribbon button:hover,
+      .sl-icon:hover,
+      .manual-item button:hover,
+      .rail-toggle:hover,
+      .theme-toggle:hover,
+      .drop:hover,
+      .sl-tree .current,
+      .child.selected,
+      .pdfgroup:hover,
+      .lesson-switch button[aria-current]
+    ) {
+    background: var(--highlight);
+    color: var(--accent-text);
+    border-color: #366182;
+  }
+  &
+    .sl-app
+    :is(
+      .manual-item,
+      .sl-steps,
+      .lesson-ribbon .ribbon-row,
+      .manual-detail .group,
+      .cardhead,
+      .sl-person,
+      .sl-tree a
+    ) {
+    border-color: var(--line);
+  }
+  &
+    .sl-app
+    :is(
+      .pdfgroup,
+      .child,
+      .diagram-entry button,
+      .manual-row button,
+      .back,
+      .sl-actions .sl-link,
+      .lesson-tools,
+      .tools-area h2,
+      .drop h3,
+      .sim-return strong
+    ) {
+    color: var(--ink);
+  }
+  & .sl-app .delete-course {
+    color: #ffb1ab;
+    border-color: #693b40;
+    background: #301a20;
+  }
+  & .sl-app .sl-welcome {
+    background:
+      radial-gradient(ellipse at 96% 120%, #692d54, transparent 55%),
+      linear-gradient(110deg, #1b1233, #372265 65%, #482569);
+  }
+  & .sl-app .sl-side {
+    --highlight: var(--wash);
+    --accent-text: var(--tone);
+  }
+  & .sl-app .sl-side,
+  & .sl-app .sl-person {
+    background: #0e0b15;
+  }
+
+  & .sl-auth section,
+  & .tools-area .hero {
+    background: linear-gradient(115deg, #0d1826, #112b42 60%, #143634);
+  }
+  & .sl-app .sl-welcome a {
+    color: #372568;
+    background: #efeaff;
+  }
+  & .sl-app .sl-welcome .sl-kicker {
+    color: #ded3ff;
+  }
+  & .sl-app .board .block-body {
+    --accent: #92cbff;
+    border-top-color: var(--accent);
+  }
+  & .board .block-body.green {
+    --accent: #8de2bf;
+  }
+  & .board .block-body.gold {
+    --accent: #f3c782;
+  }
+  & .board .block-body.purple {
+    --accent: #cfb5ff;
+  }
+  & .sl-app .board .block-body :is(.tiptap, .tiptap p, td, li, summary, figcaption, h3) {
+    color: var(--ink);
+  }
+  & .sl-app .board .block-body :is(h2, .tiptap h2),
+  & .sl-app .board .intro .tiptap p {
+    color: var(--accent);
+  }
+  & .sl-app .board .block-body[style*='--paper:'] {
+    --accent: #20577e;
+    --ink: #182d44;
+    --soft: #465e74;
+  }
+  & .sl-app .board .block-body[style*='--paper:'] .card {
+    background: var(--paper);
+  }
+  & .sl-app .board .block-body[style*='--letters:']:not([style*='--paper:']) {
+    --letters: color-mix(in srgb, var(--original-ink) 36%, white) !important;
+  }
+  &
+    .sl-app
+    .board
+    .block-body[style*='--letters:']
+    :is(.tiptap, .tiptap p, h2, h3, li, td, th, summary, figcaption) {
+    color: var(--letters);
+  }
+  & .lesson-ribbon .shade select {
+    color-scheme: light;
+    color: #152335;
+    background: white;
+  }
+  & .lesson-ribbon .shade option {
+    background: white;
+    color: #152335;
+  }
+  & .sl-app :is(.source-img, .manual-pages img) {
+    background: #fff;
+    color: #193344;
+    border-radius: 9px;
+  }
+  & .sl-app .sl-paper .tiptap th {
+    background: #293747;
+    color: #fff;
+  }
+  & .sl-app .sl-stats svg {
+    background: var(--highlight);
+    color: #94d2ff;
+  }
+  & .sl-app .sl-tile {
+    background: #242345;
+    color: #c3b6ff;
+  }
+  & .sl-app .tone1 .sl-tile {
+    background: #16332f;
+    color: #87e6cb;
+  }
+  & .sl-app .tone2 .sl-tile {
+    background: #382614;
+    color: #ffbe84;
+  }
+}
+
+html[data-theme='dark'] .sl-app .sl-side .sl-tree details[open] summary {
+  color: var(--ink);
+}
+html[data-theme='dark'] .sl-app input::placeholder {
+  color: #a5b4c5;
+}
+html[data-theme='dark']
+  .sl-app
+  .lesson-ribbon
+  button:not(.sl-primary):not(:hover):not([aria-pressed='true']) {
+  background: transparent;
+  border-color: transparent;
+}
+html[data-theme='dark'] .sl-app .board .block-body .card {
+  border-color: var(--line);
+}
+
+html[data-theme='dark'] .sl-app .sl-reader > a.sl-back {
+  background: transparent;
+}
+
+html[data-theme='dark'] .sl-app :is(.simpage, .sl-simulation, .sim-return) {
+  background: #000;
+  color: #e8eef7;
+}
+html[data-theme='dark'] .sl-app :is(.simpage, .sl-simulation) iframe {
+  background: #000;
+  border-color: var(--line);
+}
+html[data-theme='dark'] .sl-app .simpage .back {
+  background: transparent;
+  color: var(--tone);
+}
+html[data-theme='dark'] .sl-app .sim-return .sl-back {
+  color: var(--tone);
+}
+.sl-app iframe:is(:fullscreen, [data-expanded]) {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  z-index: 999;
+}
+body:has(iframe[data-expanded]) {
+  overflow: hidden;
+}
+.sl-app .simpage:has(iframe[data-expanded]) {
+  animation: none;
+  transform: none;
+}
+
+html[data-theme='dark'] .sl-app {
+  & :is(.diagram, .tabpanel, .tablewrap) {
+    background: #080c11;
+    color: #c6d6e4;
+    border-radius: 10px;
+  }
+  & .diagram .conductor {
+    stroke: #5acfb6;
+  }
+  & .diagram .part {
+    color: #98ebdc;
+  }
+  & .diagram :is(.designator, .partvalue, .terminal-label, .probe-tag) {
+    fill: #e2efff;
+    paint-order: stroke;
+    stroke: #080c11;
+    stroke-width: 2px;
+  }
+  & .plot text {
+    fill: #c6d6e4;
+  }
+  & .plot path {
+    stroke: #32424f;
+  }
+  & .plot polyline {
+    stroke: #5de4bc;
+  }
+  & .tablewrap :is(th, td) {
+    color: #d7e5ef;
+    background: #111a23;
+    border-color: #35424f;
+  }
+}

@@ -549,7 +549,7 @@ export function prepare(
     }
     return {
       deck: [
-        "Fluxbench " + analysis,
+        "Workbench " + analysis,
         ...lines,
         ".control",
         "set wr_singlescale",
@@ -563,7 +563,7 @@ export function prepare(
     };
   }
   const deck = [
-    ac ? "Fluxbench AC sweep" : "Fluxbench transient",
+    ac ? "Workbench AC sweep" : "Workbench transient",
     ...lines,
     ".control",
     "set wr_singlescale",

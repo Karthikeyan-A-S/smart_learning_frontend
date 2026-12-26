@@ -36,7 +36,7 @@ import {
   Undo2,
   Upload,
   X,
-  Maximize2,
+  Maximize2, Minimize2,
 } from "lucide-react";
 import Schematic, { SymbolShape } from "./Schematic";
 import TransistorPanel from "./TransistorPanel";
@@ -266,6 +266,53 @@ function IconBtn({
       {children}
     </button>
   );
+}
+function WorkbenchControls() {
+  const frame = window.frameElement as HTMLIFrameElement | null;
+  const target = frame || document.documentElement;
+  const host = target.ownerDocument;
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setFull(host.fullscreenElement === target || target.hasAttribute("data-expanded"));
+    const restore = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && target.hasAttribute("data-expanded")) {
+        target.removeAttribute("data-expanded");
+        sync();
+      }
+    };
+    host.addEventListener("fullscreenchange", sync);
+    window.addEventListener("keydown", restore);
+    host.addEventListener("keydown", restore);
+    sync();
+    return () => {
+      host.removeEventListener("fullscreenchange", sync);
+      window.removeEventListener("keydown", restore);
+      host.removeEventListener("keydown", restore);
+      target.removeAttribute("data-expanded");
+    };
+  }, [target, host]);
+  async function toggle() {
+    if (host.fullscreenElement === target) {
+      await host.exitFullscreen();
+    } else if (full) {
+      target.removeAttribute("data-expanded");
+      setFull(false);
+    } else {
+      try {
+        await target.requestFullscreen();
+      } catch {
+        // Some embedded browsers only support expanding within the tab.
+        if (frame) {
+          frame.setAttribute("data-expanded", "");
+          setFull(true);
+        }
+      }
+    }
+  }
+  const label = full ? "Exit full screen" : "Full screen";
+  return <button className="workbench-full" title={label} aria-label={label} aria-pressed={full} onClick={toggle}>
+    {full ? <Minimize2 /> : <Maximize2 />}<span>{label}</span>
+  </button>;
 }
 function App() {
   const [c, setC] = useState<Circuit>(initial);
@@ -1654,15 +1701,16 @@ function App() {
           <span className="brandmark">
             <AudioWaveform size={24} />
           </span>
-          Fluxbench
+          Workbench
         </div>
         <span className="brand-sub">Circuit simulator</span>
         <div className="head-actions">
-          <button onClick={() => setDialog("library")}>
+          <WorkbenchControls />
+          <button aria-label="Circuits" title="Circuits" onClick={() => setDialog("library")}>
             <FolderOpen />
             Circuits
           </button>
-          <button onClick={() => setDialog("guide")}>
+          <button aria-label="Lab guide" title="Lab guide" onClick={() => setDialog("guide")}>
             <BookOpen />
             Lab guide
           </button>

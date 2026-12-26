@@ -3,7 +3,7 @@ import {Pencil,Download,CheckCircle2,Trash2} from 'lucide-react';
 
 const Library=createContext(null);
 const url='/api/circuits/saved';
-export function CircuitLibrary({children}){
+export function CircuitLibrary({children,enabled=true}){
   const [records,setRecords]=useState([]),[error,setError]=useState('');
   async function remove(record){
     if(!confirm('Delete “'+record.netlist.name+'” and all saved versions? This cannot be undone. The original PDF and lessons will stay.'))return;
@@ -24,6 +24,7 @@ export function CircuitLibrary({children}){
     setError('');
   }
   useEffect(()=>{
+    if(!enabled)return;
     const controller=new AbortController();
     async function refresh(){
       try{
@@ -43,7 +44,7 @@ export function CircuitLibrary({children}){
     refresh();
     window.addEventListener('message',receive);
     return ()=>{controller.abort();window.removeEventListener('message',receive)};
-  },[]);
+  },[enabled]);
   return <Library.Provider value={{records,update,error,remove}}>{children}</Library.Provider>
 }
 

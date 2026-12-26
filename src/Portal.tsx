@@ -1,7 +1,13 @@
+import { ChoosePerson, Lookup, People } from './Directory';
 import { Button } from './Button';
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  Sun,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Activity,
+  Info,
   ArrowRight,
   ArrowLeft,
   BookOpen,
@@ -32,6 +38,10 @@ import {
 import { CircuitLibrary } from './SavedCircuits';
 const ClassroomLesson = React.lazy(() => import('./ClassroomLesson'));
 import './portal.css';
+import './studio.css';
+import './workspace.css';
+import './theme.css';
+import './palette.css';
 
 type Account = {
   id: number;
@@ -39,19 +49,21 @@ type Account = {
   email: string;
   role: 'admin' | 'teacher' | 'student';
   registration?: string;
+  palette?: keyof typeof palettes;
   active?: boolean;
 };
 type Experiment = { id: number; title: string; version?: number; published_version?: number };
 type Course = { id: number; owner: number; name: string; experiments: Experiment[] };
-type Room = { id: number; owner: number; name: string; members: Account[] };
+type Room = { id: number; owner: number; name: string; size: number; code: string };
 type School = {
   models: Record<string, string>;
   configured: Record<string, boolean>;
-  circuits: { id: string; owner: number; creator: string; name: string; revision: number }[];
+
   courses: Course[];
   rooms: Room[];
   manuals: { id: string; name: string; status: string }[];
-  users: Account[];
+  scope: string;
+  counts: { students: number; rooms: number };
   grants: {
     id: number;
     course: number;
@@ -60,15 +72,14 @@ type School = {
     room: number | null;
     student: number | null;
   }[];
-  audit: { name: string; action: string; detail: string; created: string }[];
 };
 const modes = ['pdf', 'image', 'simulator'];
 const route = () => location.hash.slice(1) || 'home';
 export async function api(path: string, method = 'GET', body?: unknown) {
   const res = await fetch('/api' + path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {},
+    body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
@@ -90,13 +101,67 @@ const go = (s: string) => {
 function Logo() {
   return (
     <span className="sl-logo">
-      <i>
-        <Activity size={22} />
+      <i className="brand-mark">
+        <img src="/smart-learning.png" alt="" />
       </i>
       Smart Learning
     </span>
   );
 }
+function setTheme(dark: boolean) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f8f9fb');
+}
+setTheme(localStorage.getItem('sl.theme') === 'dark');
+function ThemeSwitch() {
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      title={label}
+      aria-label={label}
+      onClick={() => {
+        localStorage.setItem('sl.theme', dark ? 'light' : 'dark');
+        setTheme(!dark);
+        setDark(!dark);
+      }}
+    >
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
+}
+function LampCircuit() {
+  const loop =
+    'M64 84V51Q64 36 79 36H139l7-10 12 20 12-20 12 20 12-20 12 20 7-10H285Q300 36 300 51V68M300 122V137Q300 152 285 152H79Q64 152 64 137V104';
+  return (
+    <svg aria-hidden="true" className="lamp-circuit" viewBox="0 0 400 188" fill="none">
+      <defs>
+        <radialGradient id="lamp-halo">
+          <stop stopColor="#ffcc66" stopOpacity=".58" />
+          <stop offset=".35" stopColor="#ffb84f" stopOpacity=".19" />
+          <stop offset="1" stopColor="#ffc668" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle className="lamp-light" cx="300" cy="95" r="92" fill="url(#lamp-halo)" />
+      <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4">
+        <path d={loop} stroke="currentColor" />
+        <path className="signal-flow" pathLength="100" d={loop} />
+        <path d="M44 84H84M54 104H74" stroke="white" strokeWidth="3.5" />
+        <path d="M31 72h8m-4-4v8m-4 39h8" stroke="currentColor" strokeWidth="1.8" />
+        <g stroke="#ffe5a6">
+          <circle cx="300" cy="95" r="27" fill="#ffba4226" />
+          <path d="M281 76l38 38m0-38-38 38" strokeWidth="3" />
+          {[0, 30, 60, 120, 150, 180, 210, 240, 300, 330].map((angle) => (
+            <path key={angle} transform={`rotate(${angle} 300 95)`} d="M339 95h8" strokeWidth="2" />
+          ))}
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 function Wave() {
   return (
     <svg aria-hidden="true" viewBox="0 0 400 185" className="sl-wave">
@@ -112,6 +177,12 @@ function Wave() {
           d="M8 147H65L118 94H155M215 96H260L304 52H392M50 31H90L133 74H158M200 138V175"
         />
         <path stroke="#85ecdc" d="M23 105H62l14-16 14 32 14-32 14 32 14-16h30M238 113h48v29h81" />
+        <path className="signal-flow" pathLength="100" d="M8 147H65L118 94H155M244 96H260L304 52H392" />
+        <path
+          className="signal-flow return-flow"
+          pathLength="100"
+          d="M50 31H90L133 74H158M244 113h42v29h81"
+        />
         <rect x="153" y="49" width="91" height="91" rx="19" fill="#4742ae" stroke="#dcdcff" />
         <path stroke="#98f4d5" strokeWidth="4" d="M168 96h16l10-23 11 45 10-22h15" />
         {[0, 1, 2].map((n) => (
@@ -137,6 +208,31 @@ function clearLocal() {
   for (const k of ['lab.launch.v2', 'lab.imageJob']) sessionStorage.removeItem(k);
   for (const k of ['fluxbench.savedId', 'fluxbench.circuit.v1']) localStorage.removeItem(k);
 }
+function About() {
+  return (
+    <div className="about-lab">
+      <p>
+        Smart Learning is an electronics lab where a PDF manual becomes a course of interactive experiments.
+        Each lesson connects the theory to a circuit you can run and a graph you can explore.
+      </p>
+      <h3>Students</h3>
+      <p>
+        Open lessons shared by your teacher, test circuit values and save your own simulations. Published
+        instructions stay read-only.
+      </p>
+      <h3>Teachers</h3>
+      <p>
+        Create courses and classrooms, enroll students and share experiments. Upload PDFs or circuit images,
+        write or generate lessons and publish your own material.
+      </p>
+      <h3>Administrators</h3>
+      <p>
+        Manage all courses and classrooms, change account roles, transfer ownership and configure lesson
+        generation.
+      </p>
+    </div>
+  );
+}
 function Auth({ setup, onLogin }) {
   const [mode, setMode] = useState(setup ? 'setup' : 'login'),
     [error, fail] = useState(''),
@@ -158,6 +254,7 @@ function Auth({ setup, onLogin }) {
   }
   return (
     <div className="sl-auth">
+      <ThemeSwitch />
       <section>
         <Logo />
         <div>
@@ -173,13 +270,17 @@ function Auth({ setup, onLogin }) {
       </section>
       <form onSubmit={submit} className="sl-form">
         <Logo />
+        <details className="about-link">
+          <summary>About Smart Learning and user roles</summary>
+          <About />
+        </details>
         <div className="sl-kicker">{mode === 'setup' ? 'First use' : 'Smart Learning'}</div>
         <h1>
           {mode === 'setup'
             ? 'Set up your admin account'
             : mode === 'login'
               ? 'Welcome back'
-              : 'Create a student account'}
+              : 'Create your account'}
         </h1>
         {mode === 'setup' && (
           <label>
@@ -195,10 +296,19 @@ function Auth({ setup, onLogin }) {
           </label>
         )}
         {mode === 'register' && (
-          <label>
-            Register number (optional)
-            <input name="registration" />
-          </label>
+          <>
+            <label>
+              Account type
+              <select name="account_type">
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+              </select>
+            </label>
+            <label>
+              Register number (optional)
+              <input name="registration" />
+            </label>
+          </>
         )}
         <label>
           Email address
@@ -228,7 +338,7 @@ function Auth({ setup, onLogin }) {
               setMode(mode === 'login' ? 'register' : 'login');
             }}
           >
-            {mode === 'login' ? 'New student? Create an account' : 'Already registered? Sign in'}
+            {mode === 'login' ? 'Student or teacher? Create an account' : 'Already registered? Sign in'}
           </button>
         )}
       </form>
@@ -259,17 +369,179 @@ export default function Portal({ Tools }) {
       </div>
     );
   if (!auth.user) return <Auth setup={auth.setup} onLogin={load} />;
+  return <Workspace me={auth.user} Tools={Tools} onProfile={(user) => setAuth({ ...auth, user })} />;
+}
+
+const defaultWidth = 238;
+const minWidth = 210;
+function SidebarDivider() {
+  const divider = useRef<HTMLDivElement>(null);
+  const drag = useRef<number | null>(null);
+  const limit = () => Math.min(420, Math.floor(window.innerWidth * 0.36));
+  const [max, setMax] = useState(limit);
+  const [preferred, setPreferred] = useState(
+    () => Number(localStorage.getItem('sl.sidebarWidth')) || defaultWidth,
+  );
+  const width = Math.min(max, Math.max(minWidth, preferred));
+  useEffect(() => {
+    const resized = () => setMax(limit());
+    window.addEventListener('resize', resized);
+    return () => window.removeEventListener('resize', resized);
+  }, []);
+  React.useLayoutEffect(() => {
+    divider.current.parentElement.style.setProperty('--sidebar-width', width + 'px');
+  }, [width]);
+  function resize(next: number) {
+    setPreferred(Math.round(Math.max(minWidth, Math.min(max, next))));
+  }
+  useEffect(() => {
+    if (drag.current === null) localStorage.setItem('sl.sidebarWidth', String(preferred));
+  }, [preferred]);
   return (
-    <CircuitLibrary>
-      <Workspace me={auth.user} Tools={Tools} />
-    </CircuitLibrary>
+    <div
+      className="sidebar-divider"
+      ref={divider}
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-controls="workspace-sidebar"
+      aria-valuemin={minWidth}
+      aria-valuemax={max}
+      aria-valuenow={width}
+      aria-valuetext={width + ' pixels'}
+      onDoubleClick={() => resize(defaultWidth)}
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        drag.current = e.clientX - width;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.classList.add('dragging');
+      }}
+      onPointerMove={(e) => {
+        if (drag.current !== null && e.currentTarget.hasPointerCapture(e.pointerId))
+          resize(e.clientX - drag.current);
+      }}
+      onLostPointerCapture={(e) => {
+        drag.current = null;
+        e.currentTarget.classList.remove('dragging');
+        localStorage.setItem('sl.sidebarWidth', String(preferred));
+      }}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 32 : 8;
+        const next = {
+          ArrowLeft: width - step,
+          ArrowRight: width + step,
+          Home: minWidth,
+          End: max,
+          Enter: defaultWidth,
+        }[e.key];
+        if (next !== undefined) {
+          e.preventDefault();
+          resize(next);
+        }
+      }}
+    />
   );
 }
 
-function Workspace({ me, Tools }: { me: Account; Tools: any }) {
+// Name, primary, highlight, circuit ink on light and dark surfaces.
+const palettes = {
+  violet: ['Violet', '#734fd5', '#ccbaff', '#8060cc', '#cbb7ff'],
+  ocean: ['Ocean', '#1375ba', '#8bcaff', '#157eae', '#7ed5ff'],
+  jade: ['Jade', '#09816b', '#80e6c7', '#139274', '#67e4ba'],
+  iris: ['Iris', '#565ccc', '#b8bcff', '#566dc9', '#aebfff'],
+  lagoon: ['Lagoon', '#007b8f', '#82deec', '#098996', '#66dce3'],
+  forest: ['Forest', '#437f49', '#aee29f', '#4c894f', '#a4df97'],
+  plum: ['Plum', '#a0439f', '#edafec', '#ab549b', '#efafe0'],
+  ruby: ['Ruby', '#c13754', '#ffa8b8', '#c64762', '#ff9bad'],
+  copper: ['Copper', '#b34f2e', '#ffb08e', '#bb6138', '#ffb582'],
+  slate: ['Slate', '#536881', '#bed1e9', '#547693', '#abcee7'],
+} as const;
+
+function applyPalette(key: keyof typeof palettes) {
+  const [, accent, light, wire, luminousWire] = palettes[key];
+  const root = document.documentElement;
+  root.style.setProperty('--brand', accent);
+  root.style.setProperty('--glow', light);
+  root.style.setProperty('--wire-light', wire);
+  root.style.setProperty('--wire-dark', luminousWire);
+  root.dataset.palette = key;
+}
+
+function ProfileFields({ me }: { me: Account }) {
+  const [email, setEmail] = useState(me.email);
+  const [palette, select] = useState(me.palette || 'violet');
+  React.useLayoutEffect(() => {
+    applyPalette(palette);
+    return () => applyPalette(me.palette || 'violet');
+  }, [palette]);
+  return (
+    <>
+      <label>
+        Display name
+        <input autoFocus name="name" required maxLength={100} defaultValue={me.name} />
+      </label>
+      <label>
+        Email address
+        <input type="email" name="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      {email.trim().toLowerCase() !== me.email && (
+        <label>
+          Current password to change email
+          <input type="password" name="password" autoComplete="current-password" required maxLength={256} />
+        </label>
+      )}
+      <label>
+        Register number
+        <input name="registration" maxLength={50} defaultValue={me.registration || ''} />
+      </label>
+      <fieldset className="palette-options">
+        <legend>Website palette</legend>
+        <div>
+          {(Object.keys(palettes) as Array<keyof typeof palettes>).map((key) => {
+            const [name, accent, light] = palettes[key];
+            return (
+              <label key={key}>
+                <input
+                  type="radio"
+                  name="palette"
+                  checked={palette === key}
+                  value={key}
+                  onChange={() => select(key)}
+                />
+                <span
+                  style={{ background: 'linear-gradient(120deg,' + accent + ' 60%,' + light + ' 60%)' }}
+                />
+                {name}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+    </>
+  );
+}
+
+function Workspace({
+  me,
+  Tools,
+  onProfile,
+}: {
+  me: Account;
+  Tools: any;
+  onProfile: (user: Account) => void;
+}) {
+  React.useLayoutEffect(() => {
+    applyPalette(me.palette || 'violet');
+    return () => {
+      delete document.documentElement.dataset.palette;
+    };
+  }, [me]);
+
   const [path, setPath] = useState(route),
     [school, setSchool] = useState<School>(),
     [menu, toggle] = useState(false);
+  const [compact, setCompact] = useState(() => localStorage.getItem('sl.compact') === 'yes');
   const [error, fail] = useState(''),
     [busy, setBusy] = useState(false),
     [note, notify] = useState('');
@@ -283,33 +555,51 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
   );
   const room = school?.rooms.find((r) => r.id === +key);
   const latest = useRef(0);
-  async function refresh() {
+  const [revision, revised] = useState(0);
+  const [filter, search] = useState('');
+  const scope =
+    staff && ['pdf', 'access', 'rooms', 'room', 'settings', 'course'].includes(view)
+      ? view + '?key=' + (['access', 'room'].includes(view) ? Number(key) || 0 : 0)
+      : '';
+  const catalog = useRef<any>(null);
+  async function refresh(reload = true) {
     const n = ++latest.current;
     try {
-      const next = await api('/school');
-      if (n === latest.current) setSchool(next);
+      const [base, extra] = await Promise.all([
+        reload || !catalog.current ? api('/school') : catalog.current,
+        scope ? api('/school/details/' + scope) : {},
+      ]);
+      if (n !== latest.current) return;
+      catalog.current = base;
+      setSchool({ rooms: [], grants: [], manuals: [], ...base, ...extra, scope });
     } catch (e) {
-      fail(e.message);
+      if (n === latest.current) fail(e.message);
     }
   }
   useEffect(() => {
     const update = () => {
       setPath(route());
+      search('');
       toggle(false);
       setDialog(null);
       fail('');
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', update);
-    window.addEventListener('focus', refresh);
     return () => {
       window.removeEventListener('hashchange', update);
-      window.removeEventListener('focus', refresh);
     };
   }, []);
   useEffect(() => {
-    refresh();
-  }, [path]);
+    refresh(false);
+  }, [scope]);
+  useEffect(() => {
+    const update = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, [scope]);
   useEffect(() => {
     if (!note) return;
     const t = setTimeout(() => notify(''), 3500);
@@ -321,6 +611,7 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
     try {
       const result = await api('/school/' + path, method, body);
       await refresh();
+      revised((n) => n + 1);
       setDialog(null);
       if (next) go(typeof next === 'function' ? next(result) : next);
       else notify('Changes saved');
@@ -342,7 +633,12 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
         className="sl-form"
         onSubmit={(e) => {
           e.preventDefault();
-          save(Object.fromEntries(new FormData(e.currentTarget)));
+          const data = Object.fromEntries(new FormData(e.currentTarget));
+          if (e.currentTarget.querySelector('.choose-person input[type="hidden"][value=""]')) {
+            fail('Select a search result first.');
+            return;
+          }
+          save(data);
         }}
       >
         <div className="sl-row">
@@ -354,6 +650,26 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
         {fields}
         <Button>{label}</Button>
       </form>,
+    );
+  }
+  function editProfile() {
+    form(
+      'Edit profile',
+      <ProfileFields me={me} />,
+      async (body) => {
+        setBusy(true);
+        fail('');
+        try {
+          onProfile(await api('/auth/me', 'PATCH', body));
+          close();
+          notify('Profile saved');
+        } catch (e) {
+          fail(e.message);
+        } finally {
+          setBusy(false);
+        }
+      },
+      'Save profile',
     );
   }
   function group(kind: string, obj?: Course | Room) {
@@ -374,13 +690,13 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
       obj ? 'Save' : 'Create ' + label,
     );
   }
-  if (!school)
+  if (!school || school.scope !== scope)
     return (
       <div className="sl-loading">
-        {error || 'Loading your courses…'} {error && <button onClick={refresh}>Retry</button>}
+        {error || 'Loading your courses…'} {error && <button onClick={() => refresh()}>Retry</button>}
       </div>
     );
-  const { courses, rooms, grants, manuals, users } = school;
+  const { courses, rooms, grants, manuals } = school;
   const links = [
     ['home', 'Dashboard', Home],
     ['courses', 'My courses', BookOpen],
@@ -393,10 +709,10 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
     ...(admin
       ? [
           ['accounts', 'People', ShieldCheck],
-          ['activity', 'Activity', ClipboardList],
           ['settings', 'Administration', Settings2],
         ]
       : []),
+    ['about', 'About', Info],
   ] as const;
   const tools = [
     ['image', 'Circuit Image', Image],
@@ -405,6 +721,8 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
   const nav = ([id, label, Icon]) => (
     <a
       key={id}
+      aria-label={label}
+      title={label}
       href={'#' + id}
       className={
         view === id ||
@@ -415,26 +733,28 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
       }
     >
       <Icon size={18} />
-      {label}
+      <span>{label}</span>
     </a>
   );
   function cards() {
     return courses.length ? (
       <div className="sl-cards">
-        {courses.map((c, i) => (
-          <a key={c.id} href={'#course/' + c.id} className={'sl-card tone' + (i % 3)}>
-            <span className="sl-tile">
-              {i % 3 === 1 ? <Activity /> : i % 3 === 2 ? <Layers /> : <CircuitBoard />}
-            </span>
-            <h3>{c.name}</h3>
-            <div className="sl-row">
-              <span>
-                {c.experiments.length} experiment{c.experiments.length !== 1 ? 's' : ''}
+        {courses
+          .filter((c) => matches(c.name))
+          .map((c, i) => (
+            <a key={c.id} href={'#course/' + c.id} className={'sl-card tone' + (i % 3)}>
+              <span className="sl-tile">
+                {i % 3 === 1 ? <Activity /> : i % 3 === 2 ? <Layers /> : <CircuitBoard />}
               </span>
-              <ArrowRight size={19} />
-            </div>
-          </a>
-        ))}
+              <h3>{c.name}</h3>
+              <div className="sl-row">
+                <span>
+                  {c.experiments.length} experiment{c.experiments.length !== 1 ? 's' : ''}
+                </span>
+                <ArrowRight size={19} />
+              </div>
+            </a>
+          ))}
       </div>
     ) : (
       <div className="sl-empty">
@@ -477,16 +797,13 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               <option value="">Choose classroom</option>
               {rooms.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name} · {r.members.length} students
+                  {r.name} ({r.code}) · {r.size} students
                 </option>
               ))}
             </select>
           </label>
         ) : (
-          <label>
-            Student email or register number
-            <input required name="student" />
-          </label>
+          <ChoosePerson name="student" />
         )}
         <small>Only published experiments will appear to students.</small>
       </>,
@@ -517,16 +834,13 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               ))}
           </select>
         </label>
-        <small>
-          Import all sections as separate drafts. For a single experiment, open it in the PDF library and
-          choose Add to course.
-        </small>
+        <small>Import this manual as one experiment with all its lessons and diagrams.</small>
         <a className="sl-link" href="#pdf">
           Upload or review a PDF →
         </a>
       </>,
       (b) => change('courses/' + c.id + '/experiments', b),
-      'Import experiments',
+      'Import experiment',
     );
   }
   const status = (e: Experiment) =>
@@ -540,39 +854,128 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
   const back = (to, label) => (
     <a className="sl-back" href={'#' + to}>
       <ArrowLeft size={16} />
-      {label}
+      <span>{label}</span>
     </a>
   );
-  const removeMember = (m: Account) => {
-    const other = grants.filter(
-      (g) =>
-        g.student === m.id ||
-        (g.room !== room.id && rooms.some((r) => r.id === g.room && r.members.some((x) => x.id === m.id))),
-    );
-    const names = [...new Set(other.map((g) => courses.find((c) => c.id === g.course)?.name))];
-    if (
-      confirm(
-        'Remove ' +
-          m.name +
-          ' from ' +
-          room.name +
-          '? ' +
-          (names.length
-            ? 'Other grants remain for ' + names.join(', ') + '.'
-            : 'Their account and personal circuits will stay.'),
+  async function removeMember(m: Account) {
+    try {
+      const paths = await api('/school/accounts/' + m.id + '/access');
+      const remaining = paths.filter((p) => p.room !== room.id).map((p) => p.course_name);
+      if (
+        confirm(
+          'Remove ' +
+            m.name +
+            ' from ' +
+            room.name +
+            '? ' +
+            (remaining.length
+              ? 'Other grants remain for ' + [...new Set(remaining)].join(', ') + '.'
+              : 'Their account and personal circuits will stay.'),
+        )
       )
-    )
-      change('rooms/' + room.id + '/members/' + m.id, undefined, 'DELETE');
-  };
+        change('rooms/' + room.id + '/members/' + m.id, undefined, 'DELETE');
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+  const matches = (...values: string[]) =>
+    values.join(' ').toLowerCase().includes(filter.trim().toLowerCase());
+  const find = (label: string) => (
+    <input
+      type="search"
+      className="filter-field"
+      aria-label={label}
+      placeholder={label}
+      value={filter}
+      onChange={(e) => search(e.target.value)}
+    />
+  );
   function screen() {
-    if (tool) return <Tools key={view} manuals={manuals} refresh={refresh} />;
+    if (view === 'about')
+      return (
+        <>
+          {header('About Smart Learning')}
+          <article className="sl-paper">
+            <About />
+          </article>
+        </>
+      );
+    if (tool)
+      return (
+        <CircuitLibrary>
+          <Tools role={me.role} key={view} manuals={manuals} refresh={refresh} />
+        </CircuitLibrary>
+      );
     if (view === 'lesson' && course)
-      return <ClassroomLesson key={key} id={+key} course={course} staff={staff} refresh={refresh} />;
+      return (
+        <CircuitLibrary enabled={false}>
+          <ClassroomLesson
+            role={me.role}
+            key={key}
+            id={+key}
+            course={course}
+            staff={staff}
+            refresh={refresh}
+          />
+        </CircuitLibrary>
+      );
+    if (view === 'experiments') {
+      const items = courses
+        .flatMap((c) => c.experiments.map((e) => ({ ...e, course: c.name })))
+        .filter((e) => matches(e.title, e.course));
+      return (
+        <>
+          {header('Experiments', find('Search experiments or courses'))}
+          <div className="sl-list">
+            {items.map((e) => (
+              <a key={e.id} href={'#lesson/' + e.id}>
+                <span className="sl-grow">
+                  {e.title}
+                  <small>{e.course}</small>
+                </span>
+                <ArrowRight />
+              </a>
+            ))}
+          </div>
+          {!items.length && (
+            <p className="sl-empty">
+              No experiments found. <a href="#courses">Open courses</a>
+            </p>
+          )}
+        </>
+      );
+    }
+    if (view === 'students' && admin)
+      return (
+        <>
+          {header('Students')}
+          <People studentsOnly {...{ me, courses, change, revision }} />
+        </>
+      );
+    if (view === 'students' && staff)
+      return (
+        <>
+          {header('Students')}
+          <Lookup kind="students">
+            {(p) => (
+              <section className="person-card">
+                <strong>{p.name}</strong>
+                <small>
+                  {p.email} {p.registration}
+                </small>
+                <a className="sl-link" href="#rooms">
+                  Manage classrooms <ArrowRight size={15} />
+                </a>
+              </section>
+            )}
+          </Lookup>
+        </>
+      );
     if (view === 'import' && staff)
       return (
         <>
           {back('pdf/' + key + '/' + sub, 'Back to PDF')}
-          {header('Add experiment to course')}
+          {header('Add all lessons as one experiment')}
           <div className="sl-list">
             {courses.map((c) => (
               <button
@@ -580,7 +983,7 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
                 onClick={() =>
                   change(
                     'courses/' + c.id + '/experiments',
-                    { job: key, index: +sub },
+                    { job: key },
                     'POST',
                     (r) => 'lesson/' + r.ids[0],
                   )
@@ -601,9 +1004,30 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
           {header(
             course.name,
             staff && (
-              <button className="sl-icon" aria-label="Rename course" onClick={() => group('courses', course)}>
-                <Pencil />
-              </button>
+              <>
+                <button
+                  className="sl-icon"
+                  aria-label="Rename course"
+                  onClick={() => group('courses', course)}
+                >
+                  <Pencil />
+                </button>
+                <button
+                  className="delete-course"
+                  onClick={() =>
+                    confirm(
+                      'Delete course "' +
+                        course.name +
+                        '" and all ' +
+                        course.experiments.length +
+                        ' experiments, lesson versions and access assignments? This cannot be undone. Original PDF files and classrooms will remain.',
+                    ) && change('courses/' + course.id, undefined, 'DELETE', 'courses')
+                  }
+                >
+                  <Trash2 size={16} />
+                  Delete course
+                </button>
+              </>
             ),
           )}
           {staff && (
@@ -702,9 +1126,13 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               Assign student
             </button>
           </div>
+          {find('Search assignments by student, classroom or class ID')}
           <div className="sl-list">
             {grants
-              .filter((g) => g.course === course.id)
+              .filter(
+                (g) =>
+                  g.course === course.id && matches(g.target, rooms.find((r) => r.id === g.room)?.code || ''),
+              )
               .map((g) => (
                 <div key={g.id}>
                   <div className="sl-grow">
@@ -743,15 +1171,19 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               New classroom
             </Button>,
           )}
+          {find('Find a classroom by name or class ID')}
           <div className="sl-list">
-            {rooms.map((r) => (
-              <a key={r.id} href={'#room/' + r.id}>
-                <Users />
-                {r.name}
-                <small>{r.members.length} students</small>
-                <ChevronRight />
-              </a>
-            ))}
+            {rooms
+              .filter((r) => matches(r.name, r.code))
+              .map((r) => (
+                <a key={r.id} href={'#room/' + r.id}>
+                  <Users />
+                  {r.name}
+                  <span className="room-code">{r.code}</span>
+                  <small>{r.size} students</small>
+                  <ChevronRight />
+                </a>
+              ))}
           </div>
           {!rooms.length && (
             <p className="sl-empty">Create a classroom to enroll students and share courses.</p>
@@ -761,7 +1193,7 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
     if (view === 'room' && room && staff)
       return (
         <>
-          {back('rooms', 'Classrooms')}
+          {back('rooms', 'Classrooms')} <span className="room-code">Class ID {room.code}</span>
           {header(
             room.name,
             <button
@@ -777,11 +1209,7 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               onClick={() =>
                 form(
                   'Add student',
-                  <label>
-                    Email or register number
-                    <input name="name" required />
-                    <small>The student must have a Smart Learning account.</small>
-                  </label>,
+                  <ChoosePerson name="name" />,
                   (b) => change('rooms/' + key + '/members', b),
                   'Enroll student',
                 )
@@ -791,20 +1219,22 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               Add student
             </Button>
           </div>
-          <h2>Students · {room.members.length}</h2>
-          <div className="sl-list">
-            {room.members.map((m) => (
-              <div key={m.id}>
-                <strong>{m.name}</strong>
-                <small>
-                  {m.email} {m.registration}
-                </small>
+          <h2>Students · {room.size}</h2>
+          <Lookup kind="members" room={room.id} revision={revision}>
+            {(m) => (
+              <div className="directory-row" key={m.id}>
+                <div>
+                  <strong>{m.name}</strong>
+                  <small>
+                    {m.email} {m.registration}
+                  </small>
+                </div>
                 <button className="sl-link" onClick={() => removeMember(m)}>
                   Remove
                 </button>
               </div>
-            ))}
-          </div>
+            )}
+          </Lookup>
           <h2>Shared material</h2>
           <div className="sl-list">
             {grants
@@ -864,41 +1294,7 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               New account
             </button>,
           )}
-          <div className="sl-list">
-            {users.map((a) => (
-              <div key={a.id}>
-                <div className="sl-grow">
-                  <strong>{a.name}</strong>
-                  <small>
-                    {a.email} {a.registration}
-                  </small>
-                </div>
-                <select
-                  disabled={a.id === me.id}
-                  value={a.role}
-                  aria-label={'Role for ' + a.name}
-                  onChange={(e) =>
-                    confirm('Change role and reset enrollment for ' + a.name + '?') &&
-                    change('accounts/' + a.id, { role: e.target.value, active: a.active }, 'PATCH')
-                  }
-                >
-                  <option>student</option>
-                  <option>teacher</option>
-                  <option>admin</option>
-                </select>
-                <button
-                  className="sl-link"
-                  disabled={a.id === me.id}
-                  onClick={() =>
-                    confirm((a.active ? 'Disable ' : 'Enable ') + a.name + '?') &&
-                    change('accounts/' + a.id, { role: a.role, active: !a.active }, 'PATCH')
-                  }
-                >
-                  {a.active ? 'Disable' : 'Enable'}
-                </button>
-              </div>
-            ))}
-          </div>
+          <People {...{ me, courses, change, revision }} />
         </>
       );
     if (view === 'settings' && admin)
@@ -926,40 +1322,42 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
             ))}
             <Button>Save models</Button>
           </form>
+          {find('Search courses, class IDs and PDF names')}
           <h2>Course and classroom owners</h2>
           <div className="sl-list">
-            {[...courses, ...rooms].map((item) => {
-              const type = 'members' in item ? 'classrooms' : 'courses';
-              return (
-                <div key={type + item.id}>
-                  <strong>{item.name}</strong>
-                  <small>{type === 'courses' ? 'Course' : 'Classroom'}</small>
-                  <select
-                    aria-label={'Owner of ' + item.name}
-                    value={item.owner}
-                    onChange={(e) =>
-                      confirm(
-                        'Transfer ownership? Existing assignments will stay. Source PDFs stay with their uploader.',
-                      ) && change('owner/' + type + '/' + item.id + '/' + e.target.value, undefined, 'PUT')
-                    }
-                  >
-                    {users
-                      .filter((a) => a.role !== 'student' && (a.active || a.id === item.owner))
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              );
-            })}
+            {[...courses, ...rooms]
+              .filter((item) => matches(item.name, 'code' in item ? item.code : ''))
+              .map((item) => {
+                const type = 'code' in item ? 'classrooms' : 'courses';
+                return (
+                  <div key={type + item.id}>
+                    <strong>{item.name}</strong>
+                    <small>{type === 'courses' ? 'Course' : 'Classroom'}</small>
+                    <button
+                      className="sl-link"
+                      onClick={() =>
+                        form(
+                          'Transfer ' + item.name,
+                          <>
+                            <ChoosePerson name="owner" staff />
+                            <small>Assignments stay in place. Source PDFs remain with the uploader.</small>
+                          </>,
+                          (b) => change('owner/' + type + '/' + item.id + '/' + b.owner, undefined, 'PUT'),
+                          'Transfer',
+                        )
+                      }
+                    >
+                      Transfer ownership
+                    </button>
+                  </div>
+                );
+              })}
           </div>
           <h2>Saved circuit library</h2>
-          <div className="sl-list">
-            {school.circuits.map((item) => (
+          <Lookup kind="circuits" placeholder="Search circuits by title, owner or ID">
+            {(item) => (
               <a
-                key={item.owner + item.id}
+                className="directory-row"
                 target="_blank"
                 rel="noreferrer"
                 href={'/api/school/admin/netlists/' + item.owner + '/' + item.id}
@@ -970,33 +1368,18 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
                 </small>
                 View netlist
               </a>
-            ))}
-          </div>
+            )}
+          </Lookup>
           <h2>PDF processing</h2>
           <div className="sl-list">
-            {manuals.map((m) => (
-              <a key={m.id} href={'#pdf/' + m.id + '/0'}>
-                {m.name}
-                <span className="sl-pill">{m.status}</span>
-              </a>
-            ))}
-          </div>
-        </>
-      );
-    if (view === 'activity' && admin)
-      return (
-        <>
-          {header('Recent activity')}
-          <div className="sl-list">
-            {school.audit.map((a, i) => (
-              <div key={i}>
-                <strong>{a.name}</strong>
-                <span>
-                  {a.action} · {a.detail}
-                </span>
-                <small>{new Date(a.created).toLocaleString()}</small>
-              </div>
-            ))}
+            {manuals
+              .filter((m) => matches(m.name))
+              .map((m) => (
+                <a key={m.id} href={'#pdf/' + m.id + '/0'}>
+                  {m.name}
+                  <span className="sl-pill">{m.status}</span>
+                </a>
+              ))}
           </div>
         </>
       );
@@ -1012,6 +1395,7 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               </Button>
             ),
           )}
+          {find('Search courses')}
           {cards()}
         </>
       );
@@ -1038,27 +1422,32 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
               <ArrowRight size={16} />
             </a>
           </div>
-          <Wave />
+          <LampCircuit />
         </div>
         {staff && (
           <div className="sl-stats">
             {[
               [BookOpen, 'Courses', courses.length],
               [ClipboardList, 'Experiments', courses.reduce((sum, c) => sum + c.experiments.length, 0)],
-              [Users, 'Classrooms', rooms.length],
-              [
-                GraduationCap,
-                'Students',
-                admin
-                  ? users.filter((a) => a.role === 'student').length
-                  : new Set(rooms.flatMap((r) => r.members.map((m) => m.id))).size,
-              ],
+              [Users, 'Classrooms', school.counts?.rooms || 0],
+              [GraduationCap, 'Students', school.counts?.students || 0],
             ].map(([Icon, label, n]: any) => (
-              <div key={label}>
+              <a
+                key={label}
+                href={
+                  '#' +
+                  {
+                    Courses: 'courses',
+                    Experiments: 'experiments',
+                    Classrooms: 'rooms',
+                    Students: 'students',
+                  }[label]
+                }
+              >
                 <Icon />
                 <span>{label}</span>
                 <b>{n}</b>
-              </div>
+              </a>
             ))}
           </div>
         )}
@@ -1078,9 +1467,9 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
     );
   }
   return (
-    <div className={'sl-app ' + (menu ? 'menu-open' : '')}>
+    <div className={'sl-app ' + (compact ? 'compact ' : '') + (menu ? 'menu-open' : '')}>
       {menu && <button className="sl-shade" aria-label="Close menu" onClick={() => toggle(false)} />}
-      <div className="sl-side">
+      <div className="sl-side" id="workspace-sidebar">
         <a href="#home">
           <Logo />
         </a>
@@ -1109,11 +1498,18 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
           ))}
         </div>
         <div className="sl-person">
-          <span>{me.name[0].toUpperCase()}</span>
-          <div>
-            <strong>{me.name}</strong>
-            <small>{me.role}</small>
-          </div>
+          <button
+            className="profile-trigger"
+            aria-label="Edit profile"
+            title="Edit profile and website palette"
+            onClick={editProfile}
+          >
+            <span>{me.name[0].toUpperCase()}</span>
+            <span className="profile-name">
+              <strong>{me.name}</strong>
+              <small>{me.role}</small>
+            </span>
+          </button>
           <button
             title="Sign out"
             className="sl-icon"
@@ -1132,8 +1528,21 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
           </button>
         </div>
       </div>
+      <SidebarDivider />
       <div className="sl-work">
         <div className="sl-bar">
+          <button
+            className="rail-toggle"
+            aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!compact}
+            onClick={() => {
+              localStorage.setItem('sl.compact', compact ? 'no' : 'yes');
+              setCompact(!compact);
+            }}
+          >
+            {compact ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+          </button>
           <button className="sl-icon" aria-label="Open menu" onClick={() => toggle(true)}>
             <Menu />
           </button>
@@ -1150,16 +1559,18 @@ function Workspace({ me, Tools }: { me: Account; Tools: any }) {
                 rooms: 'Classrooms',
                 room: 'Classroom',
                 accounts: 'People',
+                about: 'About',
+                experiments: 'Experiments',
+                students: 'Students',
                 pdf: 'PDF library',
                 image: 'Circuit Image',
                 simulator: 'Simulator',
-                activity: 'Activity',
                 settings: 'Administration',
                 import: 'Import',
               }[view]
             }
           </b>
-          <small>{me.role}</small>
+          <ThemeSwitch />
         </div>
         {error && !dialog && (
           <p role="alert" onClick={() => fail('')}>

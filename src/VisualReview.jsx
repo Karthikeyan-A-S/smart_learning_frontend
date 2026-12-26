@@ -1,6 +1,6 @@
 import OrientationCheck from './OrientationCheck';
 import {useRef,useState,useEffect} from 'react';
-import {Cable,ScanLine,Undo2,Plus,X,Trash2} from 'lucide-react';
+import {Cable,ScanLine,Undo2,Plus,X,Trash2,Check,SlidersHorizontal,ZoomIn} from 'lucide-react';
 import {units} from '../.generated/simulator/src/circuit';
 import {decideCrossing,reviewIssues,reviewBranches,connectPins,loadItems,assemble,options,name,roles,newId,part} from './review';
 import './review.css';
@@ -57,17 +57,64 @@ function InitialValue({symbol:s,change}){
   </div>
 }
 
+export function LessonReview({figure,load,save}){
+  const ref=useRef();
+  const [data,setData]=useState(null),[error,fail]=useState(''),[saved,done]=useState(false);
+  async function open(){
+    fail('');done(false);setData(null);ref.current.showModal();
+    try{setData(await load(figure.id))}catch(e){fail(e.message)}
+  }
+  return <><button className="primary" onClick={open}><ScanLine size={18}/> Review circuit</button>
+    {saved&&<span role="status"> Simulation passed. Draft saved.</span>}
+    <dialog ref={ref} className="review-dialog" aria-label="Review circuit">
+    {data?<Editor {...data} opened={1} source={'/api'+figure.image_url} title={data.draft?.name||figure.caption}
+      close={()=>ref.current.close()} lesson submit={async(net,review,items)=>{
+        await save({figure:figure.id,netlist:net,review,items});
+        done(true);ref.current.close();
+      }}/> : <div className="review-body"><header><div>{error||'Preparing circuit review...'}</div><button aria-label="Close review" onClick={()=>ref.current.close()}><X size={18}/></button></header></div>}
+    </dialog></>
+}
 export default function VisualReview({review,source,draft,title,submit}){
   const ref=useRef();
   const [opened,open]=useState(0);
   if(!review)return null;
   return <><button className="primary" onClick={()=>{ref.current.showModal();open(n=>n+1)}}><ScanLine size={18}/> Review circuit</button>
-    <dialog ref={ref} className="review-dialog"><Editor opened={opened} {...{review,source,draft,title,submit}} close={()=>ref.current.close()}/></dialog></>
+    <dialog ref={ref} className="review-dialog" aria-label="Review circuit"><Editor opened={opened} {...{review,source,draft,title,submit}} close={()=>ref.current.close()}/></dialog></>
 }
-function Editor({opened,review:original,source,draft,close,submit,title}){
+// Reserve the markers and component IDs before placing terminal labels.
+function pinLabels(items, index, layer, w, h, r) {
+  const labels=new Map();
+  if(layer==='source') return labels;
+  const occupied=[];
+  for(const item of items){
+    const [x,y]=item.polygon[0];
+    occupied.push([x+r*item.id.length*.7,Math.max(2*r,y-r)-r,r*item.id.length*.8,1.2*r]);
+    for(const {point} of item.contacts) occupied.push([...point,1.15*r,1.15*r]);
+  }
+  for(const [i,item] of items.entries()){
+    if(i!==index && layer!=='nets') continue;
+    for(const pin of item.contacts){
+      const [px,py]=pin.point;
+      const width=(pin.role||'?').length+String(pin.group+1).length+2;
+      const half=Math.max(3,width*.64)*r;
+      let best, score=Infinity;
+      for(const [dx,dy] of [[0,-3],[0,3],[-5,0],[5,0],[-5,-3],[5,-3],[-5,3],[5,3],[0,-6],[0,6]]){
+        const x=Math.max(half,Math.min(w-half,px+dx*r));
+        const y=Math.max(1.4*r,Math.min(h-1.4*r,py+dy*r));
+        const hits=occupied.filter(([cx,cy,a,b])=>Math.abs(cx-x)<half+a && Math.abs(cy-y)<1.3*r+b).length;
+        if(hits<score){best=[x,y];score=hits}
+        if(!hits) break;
+      }
+      occupied.push([...best,half,1.3*r]);
+      labels.set(pin,{x:best[0],y:best[1]+.63*r});
+    }
+  }
+  return labels;
+}
+function Editor({opened,review:original,source,draft,close,submit,title,items:previous,lesson=false}){
   const [busy,setBusy]=useState(false);
   const [circuitName,rename]=useState((title||draft?.name||'Reviewed circuit').slice(0,100));
-  const [history,setHistory]=useState(()=>[{items:loadItems(original,draft),review:original}]);
+  const [history,setHistory]=useState(()=>[{items:previous||loadItems(original,draft),review:original}]);
   const {items,review}=history.at(-1);
   const [selected,select]=useState(0),[mode,setMode]=useState(''),[error,setError]=useState('');
   const [zoom,setZoom]=useState(1),[layer,setLayer]=useState('trace');
@@ -179,7 +226,7 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
       const incomplete=items.find(i=>i.symbol.value===''||i.symbol.bias==='');
       if(incomplete)throw Error('Enter an initial value for '+incomplete.id+'.');
       const net=assemble(items,draft,review);
-      await submit({...net,name:circuitName.trim()||net.name});
+      await submit({...net,name:circuitName.trim()||net.name},review,items);
     }catch(e){
       const bad=items.findIndex(v=>e.message.split(/[^a-zA-Z0-9]+/).includes(v.id));
       const pos=issues.findIndex(issue=>issue.index===bad);
@@ -188,18 +235,19 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
       setError(e.message);
     }finally{setBusy(false)}
   }
+  const labels=pinLabels(items,index,layer,w,h,radius);
   return <div className="review-body" onKeyDown={e=>{
     if(e.key==='Escape' && connecting){e.preventDefault();choose(index)}
   }}>
-    <header><div><h2>Review circuit</h2><small>{items.length} components · {groups.length} electrical nets</small></div>
+    <header><ScanLine className="review-mark" size={22}/><div><h2>Review circuit</h2><small>{items.length} components · {groups.length} electrical nets</small></div>
       <button disabled={busy||history.length<2} onClick={()=>{setHistory(history.slice(0,-1));choose(Math.max(0,index))}}><Undo2 size={15}/> Undo</button>
       <button onClick={()=>{choose(index);close()}} aria-label="Close review"><X size={18}/></button></header>
     {(error||activeIssue) && <div className={'issue-bar '+(error||activeIssue?.priority<2?'blocking':'')} role={error?'alert':'status'}>
       <strong>{error?'Cannot save':activeIssue.priority<2?'Fix first':'Check'}</strong>
       <span>{error||activeIssue.message}</span>
-      {activeIssue && <><button onClick={()=>jump(issueIndex-1)} aria-label="Previous issue">‹</button>
+      {activeIssue && <div className="issue-actions"><button onClick={()=>jump(issueIndex-1)} aria-label="Previous issue">‹</button>
         <button onClick={()=>jump(issueIndex)}>{Math.min(issueIndex+1,issues.length)} / {issues.length} · Locate</button>
-        <button onClick={()=>jump(issueIndex+1)} aria-label="Next issue">›</button></>}
+        <button onClick={()=>jump(issueIndex+1)} aria-label="Next issue">›</button></div>}
     </div>}
     {crossing?.separate && !mode && <div className="issue-bar junction-choice">
       <strong>Wire crossing</strong><span>{crossing.decision==='join'?'Joined at this point':'Passing through separately'}</span>
@@ -210,11 +258,11 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
     <div className="review-grid" inert={busy}><section>
       <div className="review-tools">
         <select aria-label="Diagram layer" value={layer} onChange={e=>{choose(index);setLayer(e.target.value)}}><option value="trace">Detected wires</option><option value="nets">Edited connections</option><option value="source">Original image</option></select>
-        <input aria-label="Zoom" type="range" min="1" max="3" step=".25" value={zoom} onChange={e=>setZoom(+e.target.value)}/>
+        <div className="review-zoom"><ZoomIn size={15}/><input aria-label="Zoom" type="range" min="1" max="3" step=".25" value={zoom} onChange={e=>setZoom(+e.target.value)}/><output>{Math.round(zoom*100)}%</output></div>
         <button aria-pressed={connecting} onClick={()=>{
           setError('');setLayer('nets');setMode(connecting?'':{tool:'connect'});
         }}><Cable size={16}/> Connect pins</button>
-        <button onClick={()=>setMode(mode==='add'?'':'add')}><Plus size={15}/> Component</button>
+        <button aria-pressed={mode==='add'} onClick={()=>setMode(mode==='add'?'':'add')}><Plus size={15}/> Component</button>
       </div>
       <div className="review-canvas" ref={canvas}><svg style={{width:zoom*100+'%',cursor:mode?'crosshair':'default'}} viewBox={'0 0 '+w+' '+h} onClick={place}>
         <image href={source} width={w} height={h}/>
@@ -248,7 +296,7 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
             {v.contacts.map((p,j)=><g key={j}><circle cx={p.point[0]} cy={p.point[1]} r={radius} fill={color(p.group)} stroke="white" strokeWidth={radius*.22}/>
               <title>{endpoint(v,p)}</title>
               {(active || layer==='nets') && <text pointerEvents="none" textAnchor="middle"
-                x={Math.min(w-radius*5,Math.max(radius*5,p.point[0]))} y={p.point[1]+(p.point[1]<radius*5?4:-2)*radius}
+                {...labels.get(p)}
                 fontSize={1.85*radius} fontWeight="700" stroke="white" strokeWidth={radius*.65} paintOrder="stroke" fill={color(p.group)}>
                 {p.role||'?'} N{p.group+1}</text>}</g>)}
           </g>
@@ -273,9 +321,11 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
       <p aria-live="polite">{connecting?<span className="wire-hint">
         {preview?mode.label+' to '+hover.label+(hover.pin.group===mode.first.group?' (already connected)':' - click to join both nodes'):mode.first?mode.label+' selected. Choose a second pin to join both nodes.':'Select the first pin on the diagram.'}
         <button onClick={()=>choose(index)}>Cancel</button>
-      </span>:mode?<button onClick={()=>setMode('')}>Click the image to place {mode==='add'?'a component':'the pin'} · Cancel</button>:crossingInfo||'Orange ring = crossing · Purple diamond = inferred gap · Dot = joined branch · Dashed line = edited connection'}</p>
+      </span>:mode?<button onClick={()=>setMode('')}>Click the image to place {mode==='add'?'a component':'the pin'} · Cancel</button>:crossingInfo||<span className="review-key">
+        <span>Crossing</span><span>Inferred gap</span><span>Joined branch</span><span>Edited connection</span>
+      </span>}</p>
     </section>
-    <div className="review-inspector" ref={inspector}>{c?<><select aria-label="Selected component" value={index} onChange={e=>choose(+e.target.value)}>{items.map((v,i)=><option key={v.id} value={i}>{v.warning?'⚠ ':''}{v.id} · {v.label}</option>)}</select>
+    <div className="review-inspector" ref={inspector}>{c?<><label className="review-selection"><span><SlidersHorizontal size={15}/> Selected component</span><select aria-label="Selected component" value={index} onChange={e=>choose(+e.target.value)}>{items.map((v,i)=><option key={v.id} value={i}>{v.warning?'⚠ ':''}{v.id} · {v.label}</option>)}</select></label>
       <small>{c.score!=null?Math.round(c.score*100)+'% confidence · ':''}{c.direction && (c.poseChecked?'Applied ':'Detected ')+c.direction} {c.mirror}</small>
       <OrientationCheck key={c.id+s.k} item={c} source={source} change={change}/>
       <label>Simulator component<select value={s.k} onChange={e=>replace(e.target.value)}><option disabled value="">Choose type</option>{options.map(k=><option key={k} value={k}>{name(k)}</option>)}</select></label>
@@ -287,11 +337,11 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
       {c.valueLabel && <small>Nearby value · {c.valueLabel.text}</small>}
       <label>Simulator orientation<select value={s.rotation} onChange={e=>symbol({rotation:+e.target.value})}>{[0,90,180,270].map(a=><option key={a} value={a}>{a}°</option>)}</select></label>
       {roles(s.k).length>1 && <button onClick={flip}>{roles(s.k).length===3?(s.mirrored?'Unmirror symbol':'Mirror symbol'):'Reverse terminals'}</button>}</>}
-      <h3>Pins & wiring</h3>
-      <small>Each N number identifies one electrical node. Change the node to move just one pin, or connect two pins to join their entire nodes.</small>
+      <h3><Cable size={17}/> Pins & wiring</h3>
+      <small>Each N number marks a node. Change the node to move one pin, or connect two pins to join their nodes.</small>
       <button onClick={()=>{choose(index);setLayer('nets')}}>Show all node labels</button>
-      {c.contacts.map((p,i)=><div className="pin-card" key={i} style={{borderLeftColor:color(p.group)}}>
-        <strong>{endpoint(c,p)}</strong>
+      {c.contacts.map((p,i)=><div className="pin-card" key={i} style={{'--node-color':color(p.group)}}>
+        <strong><i aria-hidden="true"/>{endpoint(c,p)}</strong>
         <small>{members(p.group,p)?'Connected to '+members(p.group,p):'No other pins'}</small>
         <div className="pin-row">
           <label>Terminal<select aria-label={'Pin '+(i+1)+' terminal'} value={p.role} onChange={e=>contact(i,{role:e.target.value})}><option value="">?</option>{roles(s.k).map(r=><option key={r}>{r}</option>)}</select></label>
@@ -303,12 +353,12 @@ function Editor({opened,review:original,source,draft,close,submit,title}){
           <button onClick={()=>{setLayer('nets');setMode(String(i))}}>Move</button>
           <button aria-label={'Remove pin '+(i+1)} onClick={()=>change({contacts:c.contacts.filter((_,j)=>i!==j)})}><X size={14}/></button>
         </div>
-        <button onClick={()=>pickPin(c,p,index)}>{connecting && mode.first?.uid===p.uid?'Deselect':connecting && mode.first?'Join to '+mode.label:'Connect from '+terminal(c,p)}</button>
+        <button className="pin-connect" onClick={()=>pickPin(c,p,index)}><Cable size={15}/>{connecting && mode.first?.uid===p.uid?'Deselect':connecting && mode.first?'Join to '+mode.label:'Connect from '+terminal(c,p)}</button>
       </div>)}
       <button onClick={()=>setMode('pin')}><Plus size={14}/> Add pin</button>
       <button className="remove-symbol" onClick={()=>commit(items.filter((_,i)=>i!==index))}><Trash2 size={14}/> Remove {c.id}</button>
     </>:<p>Use + Component to add a missing symbol.</p>}
     <label>Circuit name<input maxLength={100} value={circuitName} onChange={e=>rename(e.target.value)}/></label></div></div>
-    <footer><span>Only a successful simulation is saved.</span><button className="primary" disabled={busy||connecting} onClick={finish}>{busy?'Simulating…':'Submit and save'}</button></footer>
+    <footer><span>{lesson?'A successful simulation saves the whole experiment draft. Publish to share changes.':'Only a successful simulation is saved.'}</span><button className="primary" disabled={busy||connecting} onClick={finish}><Check size={16}/>{busy?'Simulating…':'Submit and save'}</button></footer>
   </div>
 }

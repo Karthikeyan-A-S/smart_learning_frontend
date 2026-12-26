@@ -1,0 +1,191 @@
+.sl-app .tools-area.only-image {
+  --lab-border: #ded9ee;
+  --lab-accent: #6344c5;
+  --lab-surface: #faf9ff;
+  --lab-hover: #f1edff;
+  --lab-dash: #b9abe7;
+  --lab-icon: #eee8ff;
+  --lab-text: #312749;
+}
+html[data-theme='dark'] .sl-app .tools-area.only-image {
+  --lab-border: #342e46;
+  --lab-accent: #c2adff;
+  --lab-surface: #161222;
+  --lab-hover: #211a32;
+  --lab-dash: #68578e;
+  --lab-icon: #302548;
+  --lab-text: #f3efff;
+}
+html .sl-app .tools-area.only-image .hero {
+  container-type: inline-size;
+  background:
+    radial-gradient(ellipse at 96% 130%, #914068 0%, transparent 52%),
+    linear-gradient(115deg, #151126 12%, #31205f 59%, #503183);
+  border: 1px solid #533d7a;
+  border-radius: 20px;
+  padding: 30px clamp(22px, 3vw, 42px);
+  gap: 24px;
+}
+html[data-theme='dark'] .sl-app .tools-area.only-image .hero {
+  background:
+    radial-gradient(ellipse at 100% 120%, #652947, transparent 48%),
+    linear-gradient(115deg, #100d1e, #241943 55%, #43246c);
+}
+.only-image .lab-signature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #ded4ff;
+  margin-bottom: 13px;
+}
+.lab-signature .brand-mark {
+  display: block;
+  position: relative;
+  width: 44px;
+  height: 32px;
+  overflow: hidden;
+}
+.sl-app .only-image .hero h1 {
+  font-size: clamp(28px, 4.5cqw, 42px);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  margin: 0;
+}
+.sl-app .only-image .hero p {
+  color: #e2dcf2;
+  line-height: 1.5;
+  max-width: none;
+  margin: 10px 0 0;
+}
+.only-image .blueprint {
+  display: block;
+  width: 42%;
+  max-width: 440px;
+  opacity: 1;
+  flex: none;
+}
+.only-image :is(.wire-light, .wave-light, .node-light) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .only-image :is(.wire-light, .wave-light) {
+    opacity: 1;
+    stroke: #fff6d4;
+    stroke-width: 3.2;
+    stroke-dasharray: 6 94;
+    filter: drop-shadow(0 0 4px #ffbf68);
+    animation: lab-trace 4s linear infinite;
+  }
+  .only-image .wave-light {
+    animation-duration: 2.8s;
+    animation-delay: -1s;
+  }
+  .only-image .node-light {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lab-node 4s ease-out infinite;
+  }
+  .only-image .drop:is(:hover, .drag) .uploadicon svg {
+    animation: lab-lift 0.7s ease-in-out;
+  }
+}
+@keyframes lab-trace {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes lab-node {
+  0%,
+  43%,
+  100% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  46% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+@keyframes lab-lift {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+html[data-theme] .sl-app .tools-area.only-image :is(.uploadcard, .image-queue, .preview-card, .saved-list) {
+  border-color: var(--lab-border);
+  border-radius: 17px;
+  color: var(--lab-text);
+}
+html[data-theme] .sl-app .tools-area.only-image .drop {
+  background: var(--lab-surface);
+  border: 1.5px dashed var(--lab-dash);
+  border-radius: 13px;
+}
+html[data-theme] .sl-app .tools-area.only-image .drop:is(:hover, .drag) {
+  background: var(--lab-hover);
+  border-color: var(--lab-accent);
+  animation: none;
+  box-shadow: none;
+}
+html[data-theme] .sl-app .tools-area.only-image :is(.uploadicon, .filetype) {
+  color: var(--lab-accent);
+  background: var(--lab-icon);
+  border-color: var(--lab-border);
+}
+html[data-theme] .sl-app .tools-area.only-image .drop .primary {
+  background: #6344c5;
+  border: 1px solid #7959da;
+  color: #fff;
+  box-shadow: 0 3px 8px #311e6c22;
+  border-radius: 9px;
+}
+html[data-theme] .sl-app .tools-area.only-image .drop .primary:hover:not(:disabled) {
+  background: #5132ac;
+}
+html[data-theme] .sl-app .tools-area.only-image .queue-row[data-selected='true'] {
+  background: var(--lab-hover);
+  border-color: var(--lab-accent);
+}
+html[data-theme] .sl-app .tools-area.only-image .queue-row button:hover {
+  background: var(--lab-hover);
+}
+html[data-theme] .sl-app .tools-area.only-image .queue-row small {
+  color: var(--lab-accent);
+}
+html[data-theme] .sl-app .tools-area.only-image .queue-row .failed {
+  color: #cb5349;
+}
+@container (max-width:620px) {
+  .only-image .blueprint {
+    width: 34%;
+  }
+}
+@media (max-width: 580px) {
+  html .sl-app .tools-area.only-image .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    gap: 12px;
+  }
+  .only-image .blueprint {
+    width: 100%;
+    max-width: 270px;
+    align-self: center;
+  }
+  .only-image .lab-signature {
+    margin-bottom: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .only-image :is(.view-enter, .drop, .uploadicon, .primary) {
+    animation: none;
+    transition: none;
+  }
+}

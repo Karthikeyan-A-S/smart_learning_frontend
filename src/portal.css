@@ -353,7 +353,7 @@ body {
   gap: 16px;
   margin-bottom: 34px;
 }
-.sl-stats > div,
+.sl-stats > a,
 .sl-card,
 .sl-list,
 .sl-empty,
@@ -363,7 +363,7 @@ body {
   box-shadow: 0 2px 4px #12215104;
   border-radius: 15px;
 }
-.sl-stats > div {
+.sl-stats > a {
   display: grid;
   grid-template-columns: 1fr auto;
   padding: 20px;
@@ -753,7 +753,7 @@ a.sl-primary:hover,
   .sl-stats {
     gap: 9px;
   }
-  .sl-stats > div {
+  .sl-stats > a {
     padding: 14px;
   }
   .sl-stats svg {

@@ -1,31 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import { TableKit } from '@tiptap/extension-table';
-import Mathematics from '@tiptap/extension-mathematics';
+
+import StudyView, { makeBlocks, textBlock } from './StudyView';
+
 import 'katex/dist/katex.min.css';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  Send,
-  Save,
-  FileText,
-  Pencil,
-  Plus,
-  Minus,
-  Table,
-  Heading2,
-  Bold,
-  Italic,
-  ListOrdered,
-  List,
-  Sigma,
-  Undo2,
-  Redo2,
-  Sparkles,
-} from 'lucide-react';
-import { Figures } from './Lesson';
+import { ArrowLeft, ArrowRight, Eye, Send, Save, FileText, ImagePlus, Pencil, Sparkles } from 'lucide-react';
+import './builder.css';
 import { api } from './Portal';
 
 function paragraphs(value: string) {
@@ -37,7 +16,7 @@ function paragraphs(value: string) {
   };
 }
 
-export default function ClassroomLesson({ id, course, staff, refresh }) {
+export default function ClassroomLesson({ id, course, staff, role, refresh }) {
   const [data, setData] = useState<any>(),
     [error, fail] = useState('');
   useEffect(() => {
@@ -54,10 +33,10 @@ export default function ClassroomLesson({ id, course, staff, refresh }) {
     };
   }, [id]);
   if (!data) return <p>{error || 'Opening lesson…'}</p>;
-  return <Reader {...{ id, course, staff, refresh, data }} />;
+  return <Reader {...{ id, course, staff, role, refresh, data }} />;
 }
 
-function Reader({ id, course, staff, refresh, data }) {
+function Reader({ id, course, staff, role, refresh, data }) {
   const [title, setTitle] = useState(data.title),
     [preview, setPreview] = useState(!staff);
   const [version, setVersion] = useState(data.version),
@@ -70,16 +49,57 @@ function Reader({ id, course, staff, refresh, data }) {
     [sim, launch] = useState('');
   const path = '/school/experiments/' + id;
   const index = course.experiments.findIndex((e) => e.id === id);
-  const editor = useEditor({
-    editable: staff,
-    extensions: [StarterKit.configure({ link: { openOnClick: false } }), TableKit, Mathematics],
-    content: data.content.type === 'doc' ? data.content : paragraphs(data.content.text || ''),
-    onUpdate: () => mark(true),
-    editorProps: { attributes: { 'aria-label': 'Lesson content' } },
-  });
-  useEffect(() => {
-    editor?.setEditable(!preview && !busy, false);
-  }, [editor, preview, busy]);
+  const [page, turn] = useState(0);
+  const [assets, setAssets] = useState(data.figures);
+  const [lessons, setLessons] = useState<any[]>(() =>
+    (data.content.lessons || [data.content]).map((item, i) => {
+      const figureIds =
+        item.figureIds || data.figures.filter((f) => !f.id.startsWith('upload-')).map((f) => f.id);
+      return {
+        title: item.title || 'Lesson ' + (i + 1),
+        figureIds,
+        type: 'lessonBlocks',
+        blocks: makeBlocks(
+          item,
+          data.figures.filter((f) => figureIds.includes(f.id)),
+        ),
+      };
+    }),
+  );
+  const { blocks, figureIds } = lessons[page];
+  const figures = assets.filter((f) => figureIds.includes(f.id));
+  const update = (next) => {
+    setLessons((prev) =>
+      prev.map((entry, i) =>
+        i !== page ? entry : { ...entry, blocks: typeof next === 'function' ? next(entry.blocks) : next },
+      ),
+    );
+    mark(true);
+  };
+  const upload = React.useRef<HTMLInputElement>(null);
+  const [tracing, trace] = useState(false);
+  async function attach(file) {
+    if (!file) return;
+    wait(true);
+    trace(true);
+    fail('');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const fig = await api(path + '/images', 'POST', form);
+      setAssets((prev) => [...prev, fig]);
+      const block = { ...textBlock('', []), kind: 'circuit', uploadId: fig.id };
+      update((prev) => [...prev, block]);
+      requestAnimationFrame(() =>
+        document.querySelector('.board .tile:last-child')?.scrollIntoView({ block: 'center' }),
+      );
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      wait(false);
+      trace(false);
+    }
+  }
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -97,8 +117,8 @@ function Reader({ id, course, staff, refresh, data }) {
       document.removeEventListener('click', link);
     };
   }, [dirty]);
-  if (!editor) return null;
-  async function save(publish: boolean) {
+
+  async function save(publish: boolean, correction?: any) {
     if (
       publish &&
       !confirm(
@@ -112,16 +132,22 @@ function Reader({ id, course, staff, refresh, data }) {
     try {
       const result = await api(path, 'PUT', {
         title: title.trim(),
-        content: editor.getJSON(),
+        correction,
+        content: lessons.length === 1 ? lessons[0] : { lessons },
         publish,
         version,
         share_pdf: pdf,
       });
+      if (correction)
+        setAssets((prev) =>
+          prev.map((f) => (f.id === correction.figure ? { ...f, netlist: correction.netlist } : f)),
+        );
       setVersion(result.version);
       if (publish) setLive(result.version);
       mark(false);
       await refresh();
     } catch (e) {
+      if (correction) throw e;
       fail(e.message);
     } finally {
       wait(false);
@@ -129,15 +155,15 @@ function Reader({ id, course, staff, refresh, data }) {
   }
   async function generate() {
     if (
-      !editor.isEmpty &&
-      !confirm('Replace the editor content with generated text? You can undo before saving.')
+      blocks.some((b) => b.heading || b.nodes?.some((n) => n.content?.length)) &&
+      !confirm('Replace the editor content with generated text?')
     )
       return;
     wait(true);
     fail('');
     try {
-      const result = await api(path + '/' + provider, 'POST');
-      editor.commands.setContent(paragraphs(result.text));
+      const result = await api(path + '/' + provider + '?lesson=' + page, 'POST');
+      update([...makeBlocks(paragraphs(result.text), figures), ...blocks.filter((item) => item.uploadId)]);
       mark(true);
     } catch (e) {
       fail(e.message);
@@ -145,20 +171,26 @@ function Reader({ id, course, staff, refresh, data }) {
       wait(false);
     }
   }
-  const button = (label, Icon, run) => (
-    <button className="sl-icon" title={label} aria-label={label} onClick={run}>
-      <Icon />
-    </button>
-  );
-  const chain = () => editor.chain().focus();
+  const startSimulation = (net) =>
+    launch(
+      '/simulator/index.html#' +
+        new URLSearchParams({
+          lesson: JSON.stringify(net),
+          id: crypto.randomUUID(),
+          revision: '0',
+        }),
+    );
   if (sim)
     return (
-      <div className="sl-simulation">
-        <button className="sl-back" onClick={() => launch('')}>
-          <ArrowLeft />
-          Return to lesson
-        </button>
-        <iframe title="Interactive circuit simulator" src={sim} />
+      <div className="sl-simulation" role="dialog" aria-modal="true" aria-label="Circuit workspace">
+        <div className="sim-return">
+          <button className="sl-back" onClick={() => launch('')}>
+            <ArrowLeft />
+            Return to lesson
+          </button>
+          <strong>{title}</strong>
+        </div>
+        <iframe allowFullScreen data-role={role} title="Interactive circuit simulator" src={sim} />
       </div>
     );
   return (
@@ -197,61 +229,111 @@ function Reader({ id, course, staff, refresh, data }) {
           }}
         />
       )}
-      {staff && (
-        <div className="sl-actions">
-          <button disabled={busy} onClick={() => setPreview(!preview)}>
-            {preview ? <Pencil /> : <Eye />}
-            {preview ? 'Back to editor' : 'Student preview'}
-          </button>
-          {!preview && (
-            <>
-              <button disabled={busy || !title.trim()} onClick={() => save(false)}>
-                <Save />
-                Save draft
-              </button>
-              <button className="sl-primary" disabled={busy || !title.trim()} onClick={() => save(true)}>
-                <Send />
-                Publish
-              </button>
-              {live && (
+      {error && <p role="alert">{error}</p>}
+      {lessons.length > 1 && (
+        <nav className="lesson-switch" aria-label="Experiment lessons">
+          {lessons.map((item, i) => (
+            <button
+              key={i}
+              aria-current={i === page ? 'page' : undefined}
+              disabled={busy}
+              onClick={() => turn(i)}
+            >
+              <small>Lesson {i + 1}</small>
+              {item.title}
+            </button>
+          ))}
+        </nav>
+      )}
+      {tracing && <p role="status">Tracing the circuit image...</p>}
+      <StudyView
+        key={page}
+        actions={
+          <>
+            {' '}
+            {staff && (
+              <div className="sl-actions">
+                <button disabled={busy} onClick={() => setPreview(!preview)}>
+                  {preview ? <Pencil /> : <Eye />}
+                  {preview ? 'Back to editor' : 'Student preview'}
+                </button>
+                {!preview && (
+                  <>
+                    <button disabled={busy || !title.trim()} onClick={() => save(false)}>
+                      <Save />
+                      Save draft
+                    </button>
+                    <button
+                      className="sl-primary"
+                      disabled={busy || !title.trim()}
+                      onClick={() => save(true)}
+                    >
+                      <Send />
+                      Publish
+                    </button>
+                    {live && (
+                      <button
+                        disabled={busy}
+                        onClick={async () => {
+                          if (!confirm('Hide the published lesson from all students?')) return;
+                          try {
+                            await api(path + '/unpublish', 'POST');
+                            setLive(null);
+                            await refresh();
+                          } catch (e) {
+                            fail(e.message);
+                          }
+                        }}
+                      >
+                        Unpublish
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </>
+        }
+        insertTools={
+          <>
+            {' '}
+            {!preview && (
+              <div className="sl-actions sl-ai">
+                <input
+                  hidden
+                  type="file"
+                  ref={upload}
+                  accept="image/png,image/jpeg"
+                  aria-label="Upload circuit image"
+                  onChange={(e) => {
+                    attach(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+                <button onClick={() => upload.current.click()} disabled={busy}>
+                  <ImagePlus />
+                  Circuit image
+                </button>
+                <select aria-label="Lesson model" value={provider} onChange={(e) => choose(e.target.value)}>
+                  <option value="gemini">Gemini</option>
+                  <option value="groq">Groq</option>
+                </select>
+                <button disabled={busy || (!!data.job && !data.can_review)} onClick={generate}>
+                  <Sparkles />
+                  Generate lesson
+                </button>
+
                 <button
                   disabled={busy}
-                  onClick={async () => {
-                    if (!confirm('Hide the published lesson from all students?')) return;
-                    try {
-                      await api(path + '/unpublish', 'POST');
-                      setLive(null);
-                      await refresh();
-                    } catch (e) {
-                      fail(e.message);
-                    }
-                  }}
-                >
-                  Unpublish
-                </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <article className="sl-paper">
-        {!preview && (
-          <>
-            <div className="sl-actions sl-ai">
-              <select aria-label="Lesson model" value={provider} onChange={(e) => choose(e.target.value)}>
-                <option value="gemini">Gemini</option>
-                <option value="groq">Groq</option>
-              </select>
-              <button disabled={busy || (!!data.job && !data.can_review)} onClick={generate}>
-                <Sparkles />
-                Generate lesson
-              </button>
-              <button
-                onClick={() =>
-                  chain()
-                    .insertContent(
-                      [
+                  onClick={() =>
+                    update([
+                      ...blocks.filter(
+                        (b) =>
+                          b.kind ||
+                          b.heading ||
+                          b.nodes.some((n) => n.content?.length || n.type !== 'paragraph'),
+                      ),
+                      ...[
                         'Aim',
                         'Apparatus',
                         'Theory',
@@ -260,40 +342,25 @@ function Reader({ id, course, staff, refresh, data }) {
                         'Calculations',
                         'Result',
                         'Viva questions',
-                      ].flatMap((text) => [
-                        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] },
-                        { type: 'paragraph' },
-                      ]),
-                    )
-                    .run()
-                }
-              >
-                Insert lab template
-              </button>
-            </div>
-            <div className="sl-toolbar">
-              {button('Heading', Heading2, () => chain().toggleHeading({ level: 2 }).run())}
-              {button('Bold', Bold, () => chain().toggleBold().run())}
-              {button('Italic', Italic, () => chain().toggleItalic().run())}
-              {button('Bullets', List, () => chain().toggleBulletList().run())}
-              {button('Numbered list', ListOrdered, () => chain().toggleOrderedList().run())}
-              {button('Insert equation', Sigma, () => {
-                const latex = prompt('Equation in LaTeX', 'V = IR');
-                if (latex) chain().insertInlineMath({ latex }).run();
-              })}
-              {button('Insert table', Table, () =>
-                chain().insertTable({ rows: 4, cols: 3, withHeaderRow: true }).run(),
-              )}
-              {button('Add table row', Plus, () => chain().addRowAfter().run())}
-              {button('Remove table row', Minus, () => chain().deleteRow().run())}
-              {button('Undo', Undo2, () => chain().undo().run())}
-              {button('Redo', Redo2, () => chain().redo().run())}
-            </div>
+                      ].map((t) => textBlock(t)),
+                    ])
+                  }
+                >
+                  Insert lab template
+                </button>
+              </div>
+            )}
           </>
-        )}
-        <EditorContent editor={editor} />
-        {preview && editor.isEmpty && <small>Use the experiment resources below.</small>}
-      </article>
+        }
+        {...{ blocks, update, preview, busy }}
+        figures={figures}
+        lessonReview={{
+          load: (fid) => api(path + '/images/' + fid + '/review', 'POST'),
+          save: (fix) => save(false, fix),
+        }}
+        uploads={assets.filter((f) => f.id.startsWith('upload-'))}
+        onLaunch={startSimulation}
+      />
       {!preview && data.can_review && data.job && (
         <label className="sl-share">
           <input
@@ -314,21 +381,9 @@ function Reader({ id, course, staff, refresh, data }) {
         </a>
       )}
       {!preview && data.can_review && data.job && (
-        <a href={'#pdf/' + data.job + '/0'} className="sl-back">
+        <a href={'#pdf/' + data.job + '/' + page} className="sl-back">
           Review source diagrams <ArrowRight size={16} />
         </a>
-      )}
-      {!!data.figures.length && (
-        <Figures
-          experiment={{ figures: data.figures, text: '' }}
-          readOnly
-          onLaunch={(net) =>
-            launch(
-              '/simulator/index.html#' +
-                new URLSearchParams({ lesson: JSON.stringify(net), id: crypto.randomUUID(), revision: '0' }),
-            )
-          }
-        />
       )}
       <div className="sl-row sl-steps">
         {index > 0 ? (

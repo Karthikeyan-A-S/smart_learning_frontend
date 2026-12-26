@@ -1,0 +1,352 @@
+html[data-palette] {
+  --tone: var(--brand);
+  --wire: var(--wire-light);
+  --logo: color-mix(in srgb, var(--brand) 92%, #352655);
+  --wash: color-mix(in srgb, var(--brand) 9%, white);
+  --rail: color-mix(in srgb, var(--brand) 5%, white);
+  --banner: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--brand) 53%, #222d45),
+    color-mix(in srgb, var(--brand) 90%, #22253a)
+  );
+  --indigo: var(--tone);
+  --accent-text: var(--tone);
+  --highlight: var(--wash);
+  accent-color: var(--brand);
+}
+html[data-palette][data-theme='dark'] {
+  --tone: var(--glow);
+  --wire: var(--wire-dark);
+  --logo: color-mix(in srgb, var(--glow) 76%, var(--brand));
+  --wash: color-mix(in srgb, var(--brand) 35%, #121318);
+  --rail: color-mix(in srgb, var(--brand) 10%, #15161b);
+}
+html[data-palette][data-theme] .sl-app {
+  --nav: var(--rail);
+  --active: var(--wash);
+  & .library-home .drop,
+  & .lesson-ribbon .shade:is(:hover, :focus-within),
+  & .lesson-ribbon button:not(.sl-primary):hover {
+    background: var(--wash);
+    border-color: var(--tone);
+    color: var(--tone);
+  }
+  & .library-home .drop .uploadicon {
+    color: var(--tone);
+    background: var(--rail);
+  }
+  & .tile > :is(.edge, .grip) svg {
+    background: var(--brand);
+  }
+  & .sl-side {
+    --wash: color-mix(in srgb, var(--tone) 10%, var(--rail));
+  }
+  & :is(.sl-side, .sl-person) {
+    background: color-mix(in srgb, var(--rail) 52%, var(--mist));
+  }
+  &
+    :is(
+      .rail-toggle:hover,
+      .sl-side nav a.selected,
+      .sl-side nav a:hover,
+      .sl-tree a.current,
+      .sl-tree a:hover,
+      .sl-tree summary:hover,
+      .theme-toggle:hover,
+      .lesson-ribbon button[aria-pressed='true'],
+      .lesson-switch button[aria-current],
+      .manual-row.selected
+    ) {
+    color: var(--tone);
+    background: var(--wash);
+    border-color: var(--tone);
+  }
+  &
+    :is(
+      .sl-side > .sl-kicker,
+      .sl-tree details[open] summary,
+      .rail-toggle,
+      .theme-toggle,
+      .sl-kicker,
+      .sl-list a,
+      .sl-back,
+      .sl-link
+    ) {
+    color: var(--tone);
+  }
+  & .sl-bar .theme-toggle {
+    margin-left: auto;
+  }
+  & :is(.sl-welcome, .tools-area .hero, .tools-area.only-image .hero) {
+    background: var(--banner);
+    border-color: var(--brand);
+    & :is(.sl-kicker, p, .lab-signature) {
+      color: #f3f4ff;
+    }
+  }
+  & .sl-welcome {
+    background:
+      radial-gradient(
+        ellipse 48% 130% at 87% 46%,
+        color-mix(in srgb, var(--brand) 85%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 65% 120% at 28% 120%,
+        color-mix(in srgb, var(--brand) 38%, transparent),
+        transparent
+      ),
+      color-mix(in srgb, var(--brand) 50%, #24324b);
+    & > div {
+      max-width: 58%;
+      overflow-wrap: anywhere;
+    }
+    & .sl-kicker {
+      color: color-mix(in srgb, var(--glow) 65%, white);
+    }
+    & .lamp-circuit {
+      position: absolute;
+      width: 40%;
+      right: 2%;
+      max-height: 94%;
+      color: color-mix(in srgb, var(--wire-dark) 73%, white);
+      pointer-events: none;
+    }
+    @media (max-width: 600px) {
+      & > div {
+        max-width: none;
+      }
+      & .lamp-circuit {
+        width: 34%;
+        right: 4%;
+        bottom: 14px;
+      }
+    }
+    @media (max-width: 365px) {
+      & .lamp-circuit {
+        display: none;
+      }
+    }
+  }
+  & .sl-welcome a {
+    color: var(--brand);
+    background: white;
+  }
+  & .sl-wave rect[rx] {
+    fill: var(--brand);
+  }
+  & .tools-area.only-image {
+    --lab-border: color-mix(in srgb, var(--tone) 26%, var(--line));
+    --lab-accent: var(--tone);
+    --lab-surface: var(--rail);
+    --lab-hover: var(--wash);
+    --lab-dash: color-mix(in srgb, var(--tone) 55%, var(--rail));
+    --lab-icon: var(--wash);
+  }
+  &
+    :is(
+      .sl-primary,
+      button.primary,
+      .sl-reader .cardhead button,
+      .tools-area.only-image .drop .primary,
+      .tabs button[aria-pressed='true']
+    ) {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: white;
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--brand) 82%, black);
+    }
+  }
+  & :is(.sl-stats > a, .sl-course, .sl-card):hover {
+    border-color: var(--tone);
+  }
+  & :focus-visible {
+    outline-color: var(--tone);
+  }
+}
+.sl-person .profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.sl-person .profile-trigger:hover {
+  background: var(--wash);
+}
+.profile-trigger > span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  color: white;
+  background: var(--brand);
+  border-radius: 50%;
+  font-weight: 700;
+}
+.profile-name {
+  min-width: 0;
+}
+.profile-name strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 901px) {
+  .compact .sl-person {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .compact .sl-person .profile-name {
+    display: none;
+  }
+  .compact .sl-person button {
+    margin: 0;
+  }
+}
+.palette-options legend {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 0 9px;
+}
+.palette-options > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.sl-form .palette-options label {
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+  font-size: 12px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.palette-options label span {
+  height: 32px;
+  border-radius: 6px;
+}
+.palette-options label:has(:checked) {
+  background: var(--wash);
+  border-color: var(--tone);
+  color: var(--tone);
+}
+.palette-options label:has(:focus-visible) {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.palette-options label input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+html[data-palette],
+html[data-palette][data-theme] .sl-app * {
+  scrollbar-color: color-mix(in srgb, var(--tone) 68%, #888) transparent;
+  scrollbar-width: thin;
+}
+
+@media (max-width: 440px) {
+  .palette-options > div {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  }
+}
+
+/* Use the original logo's alpha channel so its outline stays intact. */
+@supports (mask-image: url('/smart-learning.png')) {
+  html[data-palette] .sl-app .brand-mark {
+    & img {
+      visibility: hidden;
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--logo);
+      mask: url('/smart-learning.png') center / 185% auto no-repeat;
+    }
+  }
+  .sl-app .lab-signature .brand-mark {
+    --logo: color-mix(in srgb, var(--glow) 65%, white);
+  }
+}
+html[data-palette][data-theme] .sl-app {
+  & :is(.simpage .back, .sim-return .sl-back) {
+    color: color-mix(in srgb, var(--tone) 75%, var(--ink));
+    &:hover {
+      color: var(--tone);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+  & .sl-card .sl-tile,
+  & .sl-stats > a svg {
+    --tile-color: var(--tone);
+    color: var(--tile-color);
+    background: color-mix(in srgb, var(--tile-color) 13%, transparent);
+  }
+  & .tone1 .sl-tile,
+  & .sl-stats > a:nth-child(even) svg {
+    --tile-color: var(--wire);
+  }
+  & .tone2 .sl-tile {
+    --tile-color: color-mix(in srgb, var(--wire) 45%, var(--tone));
+  }
+  & .sl-side .sl-tree svg {
+    color: var(--tone);
+  }
+  & .diagram .conductor {
+    stroke: var(--wire);
+  }
+  & .diagram .part {
+    color: color-mix(in srgb, var(--wire) 75%, var(--ink));
+  }
+  & .diagram .pin {
+    fill: var(--wire);
+  }
+  & .only-image .blueprint > g {
+    stroke: var(--wire-dark);
+  }
+  & .only-image .blueprint > g > rect[rx='14'] {
+    stroke: var(--glow);
+    fill: color-mix(in srgb, var(--brand) 18%, #0b1021);
+  }
+}
+@supports selector(::-webkit-scrollbar) {
+  html[data-palette][data-theme] .sl-app .sl-side {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--tone) 38%, transparent) padding-box;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: var(--tone);
+    }
+  }
+}
