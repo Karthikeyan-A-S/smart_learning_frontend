@@ -856,13 +856,13 @@ dialog.tour-shell:has(.tour-wide) {
 .tour-finale {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 18px 24px;
+  padding: 12px 24px 14px;
   text-align: center;
 }
 
 .tour-finale-head p,
 .tour-finale-note {
-  margin: 6px auto;
+  margin: 4px auto;
   color: #d4d4d8;
   max-width: 72ch;
 }
@@ -870,10 +870,10 @@ dialog.tour-shell:has(.tour-wide) {
 .tour-demo {
   display: grid;
   grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.1fr);
-  gap: 20px;
+  gap: 18px;
   align-items: center;
-  margin: 14px auto;
-  padding: 20px;
+  margin: 10px auto;
+  padding: 16px 18px;
   border-radius: 22px;
   background: linear-gradient(155deg, #111520 0%, #151a27 100%);
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -886,11 +886,11 @@ dialog.tour-shell:has(.tour-wide) {
 .tour-demo-plot {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .tour-art-live {
-  max-height: 290px;
+  max-height: 258px;
 }
 
 .tour-demo svg {

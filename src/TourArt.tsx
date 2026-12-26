@@ -1282,7 +1282,7 @@ export default function TourArt({
     const vDropR = Math.max(0, v - (vd ?? 0))
     const diodeGlow = clamp(((vd ?? 0) - 0.48) / 0.28)
     return (
-      <svg className="tour-art tour-art-live" viewBox="0 0 640 305" aria-hidden="true">
+      <svg className="tour-art tour-art-live" viewBox="0 18 640 330" aria-hidden="true">
         <defs>
           <radialGradient id="diodeGlowGrad" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor={MINT} stopOpacity={0.55 * diodeGlow} />
@@ -1291,6 +1291,7 @@ export default function TourArt({
         </defs>
         {diodeGlow > 0.05 && <circle cx="520" cy="185" r="64" fill="url(#diodeGlowGrad)" />}
         <Schematic v={v} r={r} currentMa={ma} showGround />
+        <text x="348" y="325" fill={MINT} fontSize="13.5" fontWeight="740">GND · 0 V</text>
         {vd !== undefined && (
           <g>
             <g transform="translate(320 120)">
