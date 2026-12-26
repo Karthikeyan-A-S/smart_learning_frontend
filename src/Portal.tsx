@@ -1,5 +1,6 @@
 import { ChoosePerson, Lookup, People } from './Directory';
 import { Button } from './Button';
+import { createPortal } from 'react-dom';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Sun,
@@ -208,13 +209,29 @@ function clearLocal() {
   for (const k of ['lab.launch.v2', 'lab.imageJob']) sessionStorage.removeItem(k);
   for (const k of ['fluxbench.savedId', 'fluxbench.circuit.v1']) localStorage.removeItem(k);
 }
-function About() {
+const Tour = React.lazy(() => import('./Tour'))
+function TourLink() {
+  const [open, setOpen] = useState(false)
+  return <>
+    <Button type="button" onClick={() => setOpen(true)}>▶ &nbsp; How it works</Button>
+    {open && (
+      <React.Suspense fallback={<span role="status">Opening walkthrough…</span>}>
+        {createPortal(<Tour close={() => setOpen(false)} />, document.body)}
+      </React.Suspense>
+    )}
+  </>
+}
+function About({showTour=true}) {
   return (
     <div className="about-lab">
       <p>
         Smart Learning is an electronics lab where a PDF manual becomes a course of interactive experiments.
         Each lesson connects the theory to a circuit you can run and a graph you can explore.
       </p>
+      {showTour && <TourLink />}
+      <h3>Inside the lab</h3>
+      <p>Follow a diagram from the manual into a working circuit. Review detected pins and wiring,
+        compare a printed graph with simulated results and explore how component values affect the readings.</p>
       <h3>Students</h3>
       <p>
         Open lessons shared by your teacher, test circuit values and save your own simulations. Published
@@ -270,9 +287,10 @@ function Auth({ setup, onLogin }) {
       </section>
       <form onSubmit={submit} className="sl-form">
         <Logo />
+        <TourLink />
         <details className="about-link">
           <summary>About Smart Learning and user roles</summary>
-          <About />
+          <About showTour={false} />
         </details>
         <div className="sl-kicker">{mode === 'setup' ? 'First use' : 'Smart Learning'}</div>
         <h1>
