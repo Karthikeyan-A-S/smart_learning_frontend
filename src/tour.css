@@ -27,32 +27,9 @@ dialog.tour-shell:has(.tour-wide){width:100vw;height:100dvh;border-radius:0}
 .tour-frame button:hover:not(:disabled),.tour-frame button[aria-pressed=true],.tour-frame nav button[aria-current]{background:#21334a;color:var(--glow)}
 .tour-frame :focus-visible{outline:2px solid #fed289;outline-offset:1px}
 .tour-frame .tour-play{color:#092230;background:var(--glow);border-radius:50%;width:40px;height:40px}
-.tour-main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(350px,1fr);overflow:auto;overscroll-behavior:contain}
-.tour-stage {
-  position:sticky;top:0;min-height:0;align-self:start;height:100%;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(#738ea530 1px,transparent 1.2px) 0 0/22px 22px,radial-gradient(ellipse at center,#102938,#070e1a 85%);
-  padding:46px 3% 16px
-}
+.tour-main{min-height:0;overflow:auto;overscroll-behavior:contain}
 .tour-frame small{font:700 11px/1.5 'Segoe UI',sans-serif;text-transform:uppercase;letter-spacing:1.6px;color:var(--glow)}
-.tour-stage>small{position:absolute;top:18px;left:24px;color:#aebfd3}
-.tour-art{display:block;width:100%;max-height:100%;font:600 23px 'Segoe UI',sans-serif}
-.tour-camera{width:100%;height:100%;display:grid;align-items:center;grid-template-rows:minmax(0,1fr)}
-@media(prefers-reduced-motion:no-preference){
-  .tour-camera{animation:tour-focus 1.15s cubic-bezier(.23,.75,.32,1) paused both}
-  @keyframes tour-focus{
-    from{opacity:.78;transform:scale(.96) translateY(8px)}
-    to{opacity:1;transform:none}
-  }
-}
-.tour-copy{padding:clamp(20px,2.4vw,52px);align-self:center}
-.tour-copy h2{color:#fff;font-size:clamp(26px,2.3vw,44px);letter-spacing:-.035em;line-height:1.12;margin:9px 0 12px}
-.tour-copy>strong{display:block;font-size:14px;color:#ffcf85;margin-bottom:18px}
-.tour-copy button,.tour-copy p{display:block;text-align:left;font:400 clamp(15px,1.12vw,21px)/1.55 'Segoe UI',sans-serif;color:#b3c2d4;margin:6px 0;width:100%;white-space:normal}
-.tour-copy button{padding:9px 12px;border-left:3px solid #26394c;border-radius:0 10px 10px 0}
-.tour-copy button[aria-current]{border-left-color:var(--glow);background:#16293b;color:white}
-.tour-copy .tour-compare{color:var(--glow);border:1px solid #395268;border-radius:9px;text-align:center;font-size:14px}
-.tour-details{border-top:1px solid #304053;margin-top:19px;padding-top:14px}
-.tour-details p{font-size:15px;color:#d5dfec}
+.tour-art{display:block;width:100%;height:100%;font:600 23px 'Segoe UI',sans-serif}
 .tour-frame footer{border-top:1px solid #263448}
 .tour-frame input[type=range]{accent-color:var(--glow);width:100%;height:24px;margin:0;min-width:36px;padding:0;cursor:pointer;flex:1}
 .tour-frame nav{margin-top:9px}
@@ -68,17 +45,13 @@ dialog.tour-shell:has(.tour-wide){width:100vw;height:100dvh;border-radius:0}
 .tour-stage:has(.tour-demo){overflow:auto;align-items:flex-start}
 @media(max-width:820px),(max-height:550px){
   .tour-main{display:block}
-  .tour-stage{position:relative;height:auto;padding:40px 6px 6px}
-  .tour-stage:has(.tour-demo){height:520px;padding-inline:14px}
-  .tour-stage>small{top:12px;left:14px}
   .tour-frame header,.tour-frame footer{padding:7px 9px}
   .tour-frame header strong{font-size:15px}
   .tour-frame :is(header,nav,.tour-player){gap:3px}
   .tour-frame :is(header,nav,.tour-player) button{padding:6px;font-size:13px}
   .tour-frame footer nav{display:grid;grid-template-columns:repeat(3,1fr);margin-top:4px}
   .tour-frame nav button{min-height:31px}
-  .tour-copy{padding:16px}
-  .tour-art{max-height:330px}
+
 }
 @media(max-height:550px){
   .tour-frame footer nav{display:flex;overflow:auto}
@@ -90,3 +63,95 @@ dialog.tour-shell:has(.tour-wide){width:100vw;height:100dvh;border-radius:0}
   .tour-frame .tour-player button{padding:4px}
   .tour-frame .tour-player select{font-size:12px;padding:2px}
 }
+.tour-frame{position:relative;overflow:hidden}
+.story{
+  position:relative;height:100%;overflow:hidden;isolation:isolate;container-type:size;
+  --sheet:#192832;--story-ink:#f1f8fc;--story-color:var(--accent);
+  background:radial-gradient(ellipse at 90% 100%,#14392f,transparent 55%),radial-gradient(ellipse at 0 0,#271e39,transparent 56%),#06090e;
+}
+ .story-grid{position:absolute;inset:-50%;pointer-events:none;background:repeating-radial-gradient(ellipse at 30% 72%,transparent 0 37px,#96adbf18 38px,transparent 39px 58px);mask-image:linear-gradient(120deg,black,transparent 48%,black)}
+.story-heading{position:absolute;top:4%;left:4%;right:4%;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}
+.story-heading small{color:var(--accent)}
+.story h2,.tour-finale h2{font-size:clamp(22px,5cqh,58px);font-weight:750;line-height:1.06;letter-spacing:-.04em;margin:0;color:#fff}
+.story-heading span{color:var(--accent);margin-left:auto;font-weight:600;font-size:clamp(13px,2.4cqh,22px)}
+.story-picture{position:absolute;inset:14% 3% 18%;filter:drop-shadow(0 6px 18px #0004)}
+.story-caption{position:absolute;bottom:4%;left:3%;right:3%;display:flex;align-items:center;justify-content:center;gap:1.5%;text-align:center;font-size:clamp(19px,min(4.7cqh,4.2cqw),64px);letter-spacing:-.025em;line-height:1.12}
+.story-caption svg{width:1.6em;flex:none}
+.story-caption strong{color:#fff;text-shadow:0 3px 16px #000}
+.story .story-check{position:absolute;right:3%;bottom:20%;color:var(--accent);background:#091323;border-color:#405675}
+.story-notes{position:absolute;inset:0;overflow:auto;background:#060d1be8;backdrop-filter:blur(10px);padding:6% max(6%,calc(50% - 400px));font-size:clamp(16px,3.3cqh,25px)}
+.story-notes h2{margin:16px 0}
+.story-notes p{margin:1em 0}
+.tour-finale{max-width:880px;margin:auto;text-align:center;padding:18px}
+.tour-finale h2{font-size:28px}
+.tour-finale p{margin:7px auto;color:#cedfee}
+.tour-finale .tour-demo{height:clamp(440px,55dvh,780px);margin:auto}
+.tour-wide{grid-template-rows:minmax(0,1fr)}
+.tour-wide :is(header,footer){position:absolute;inset:auto 0 0;z-index:3;transition:opacity .18s,transform .18s}
+.tour-wide header{bottom:112px;border:0}
+.tour-hidden :is(header,footer){opacity:0;pointer-events:none;transform:translateY(16px)}
+.tour-wide:not(.tour-hidden) .tour-main{padding-bottom:178px}
+.tour-wide:not(.tour-hidden) .story{height:calc(100% + 178px)}
+.tour-wide:not(.tour-hidden) .story-caption{bottom:calc(180px + 1%)}
+.tour-wide:not(.tour-hidden) .story-picture{bottom:calc(185px + 10%)}
+.tour-wide:not(.tour-hidden) .story-notes{padding-bottom:210px}
+.tour-wide:not(.tour-hidden) .story-check{bottom:185px}
+.story-picture,.story-caption{transition:bottom .2s}
+.tour-hidden .story-caption,.tour-hidden .story-picture{transition:bottom .2s}
+@container (max-width:780px){
+  .story-heading{display:block;text-align:center}
+  .story-heading h2{margin:6px 0}
+  .story-picture{inset:22% 1% 23%}
+  .story .story-check{bottom:18%;font-size:12px}
+}
+@container (max-height:390px){
+  .story-heading{display:flex;top:1%;gap:6px}
+  .story-heading h2{font-size:17px}
+  .story-heading small{display:none}
+  .story-picture{inset:14% 1% 19%}
+}
+@media(max-width:820px){.tour-wide header{bottom:122px}}
+@media(max-height:550px){.tour-wide header{bottom:88px}.tour-wide:not(.tour-hidden) .tour-main{padding-bottom:142px}}
+@media(prefers-reduced-motion:reduce){
+  .story-wipe{display:none}
+  .story-picture,.story-caption strong,.story-caption svg{transform:none!important}
+}
+.story-upload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(9px,2.4cqh,25px);text-align:center;color:var(--story-ink);flex-direction:column;padding:16px}
+.story-upload p{margin:0;font-weight:600}
+.story-upload span{font-size:14px;opacity:.8}
+.story-upload button{background:var(--brand,#6444cc);color:white;font-size:17px;gap:10px;padding:12px 22px;border-radius:12px}
+.sample-page{position:relative;padding:22px;border-radius:18px;background:white;color:#273d50;box-shadow:-8px 8px #b1abdf,0 14px 28px #11172525;transform:rotate(-7deg);margin-bottom:9px}
+.sample-page b{position:absolute;bottom:14px;right:-10px;background:#c73c46;color:white;font-size:13px;border-radius:6px;padding:3px 9px}
+.file-progress{display:grid;gap:6px;accent-color:var(--brand,#6654cd)}
+.story-picture{filter:none}
+.story-caption strong,.story h2{color:var(--story-ink);text-shadow:none}
+.story-heading span,.story-heading small,.story-upload small,.story-notes small{color:var(--story-color)}
+.story-notes{background:var(--sheet);color:var(--story-ink)}
+html:not([data-theme=dark]) .story{
+ --story-ink:#192b43;--story-color:#5143a3;--sheet:#fff;
+ background:radial-gradient(ellipse at 100% 100%,#d7efe9,transparent 60%),radial-gradient(ellipse at 0 10%,#e3ddfa,transparent 48%),#faf9f6;
+}
+html:not([data-theme=dark]) .tour-frame{color-scheme:light;--glow:#45358e;background:#f6f8fc;color:#162940}
+html:not([data-theme=dark]) .tour-frame :is(header,footer){background:#fff;border-color:#dddfea}
+html:not([data-theme=dark]) .tour-frame :is(header,footer) :is(button,select){color:#30415a;background:white;border-color:#e4e6ef}
+html:not([data-theme=dark]) .tour-frame :is(header,footer) :is(button:hover,button[aria-current],button[aria-pressed=true],.tour-play){color:#392c92;background:#eae6ff}
+html:not([data-theme=dark]) .tour-art [stroke="#74ebca"]{stroke:#087765}
+html:not([data-theme=dark]) .tour-art [stroke="#ffd085"]{stroke:#af5600}
+html:not([data-theme=dark]) .tour-art [stroke="#c3acff"]{stroke:#7147b0}
+html:not([data-theme=dark]) .tour-art text:is([fill="#ffd085"],[fill="#74ebca"],[fill="#f5f2e9"]),
+html:not([data-theme=dark]) .tour-art :is([fill="#f5fbff"],[fill="#ffd085"],[fill="#f5f2e9"]) text{fill:#203b56}
+html:not([data-theme=dark]) .tour-art rect:is([fill="#132735"],[fill="#07111e"]){fill:#fff}
+html:not([data-theme=dark]) .tour-finale :is(h2,p){color:#24314a}
+html:not([data-theme=dark]) .tour-demo{background:#112132;border-radius:16px;padding:12px;--glow:#80efcf}
+html:not([data-theme=dark]) .tour-demo .tour-art [stroke="#74ebca"]{stroke:#74ebca}
+html:not([data-theme=dark]) .tour-demo .tour-art text{fill:white}
+@media(prefers-reduced-motion:no-preference){
+ .story-caption strong{animation:caption-in .32s ease-out}
+ @keyframes caption-in{from{opacity:.1;transform:translateY(10px)}}
+}
+@container(max-height:360px){.sample-page{display:none}}
+html:not([data-theme=dark]) .tour-art g[fill="#f5fbff"] g text{fill:#203b56}
+html:not([data-theme=dark]) .tour-art text[fill="#bbcad9"]{fill:#354662}
+html:not([data-theme=dark]) .story .story-check{background:#fff;color:#3f3586;border-color:#ccc6e5}
+.tour-frame .story-upload button:hover:not(:disabled){color:white;background:#372989}
+.tour-wide:not(.tour-hidden) .story-upload{bottom:178px}

@@ -31,8 +31,8 @@ export const scenes = [
     'The anode a faces the resistor. Reversing these pins would change the experiment.',
     '29 component types with up to 8 valid orientation states per type. Validation accuracy 97.62% (1,393/1,427). Results vary by class. NMOS and PMOS each scored 18/32. A correct symbol label alone cannot guarantee correct orientation.'],
   [2, 'Thin the wires', 'scikit-image · skeletonization',
-    'Mask the symbols and text on a working copy, keeping the pin positions.',
-    'Zoom in on one corner. A thick stroke has many possible paths across its width.',
+    'Mask the text first, then remove the component symbols while saving the positions of their pins.',
+    'Only wire ink remains. A thick stroke has many possible paths across its width.',
     'Thin the ink to a one-pixel centerline so the tracer can follow a single path.',
     'The binary wire mask separates ink from background. Skeletonization removes boundary pixels while preserving connectivity. Gaps in the original can still leave broken paths.'],
   [2, 'Group connected pins', 'Topology · node tracing',
@@ -50,10 +50,10 @@ export const scenes = [
     'Each wire lists two pin names. Trace N2 from the resistor to the diode anode.',
     'The probe reads D1.a relative to ground. The compiler turns this file into SPICE instructions.',
     'These are excerpts. The full file includes placement, duration and the reference part G1. The validator checks terminals, values and wiring before simulation.'],
-  [3, 'Write the lesson', 'Manual writing or model generation',
-    'The aim comes from the manual. The traced circuit supplies the names of the controls.',
+  [3, 'Generate a lesson', 'LLM · Gemini or GPT-OSS',
+    'A large language model (LLM) uses the prompt to predict a sequence of tokens, or pieces of text. The aim comes from the manual. The traced circuit supplies the names of the controls.',
     'A draft connects the two. Increase V1 and observe the current through D1.',
-    'The teacher compares the draft with the page, edits the explanation and publishes it to the class.',
+    'The app expects eight JSON fields including the opening question, key idea, action and prediction. The teacher compares the draft with the page, edits the explanation and publishes it to the class.',
     'Configured defaults are Gemini 3.1 Flash Lite or GPT-OSS 120B via Groq. A teacher can also write every section manually. Generation uses extracted context and can precede final wiring review. The sample here is prepared text.'],
   [4, 'Solve the circuit', 'ngspice · DC sweep',
     'The circuit compiler gives the solver a source, a resistor and a silicon diode model.',
@@ -66,4 +66,3 @@ export const scenes = [
     'The horizontal axis shows diode voltage, not the supply setting.',
     'The resistor limits current. The diode voltage rises slowly once current grows. Its forward drop depends on current and the device model. This is a simulated curve, separate from the printed graph.']
 ] as const
-
