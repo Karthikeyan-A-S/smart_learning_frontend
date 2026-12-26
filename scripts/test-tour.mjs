@@ -67,16 +67,19 @@ try {
     await click('Next scene')
     await page.getByText(`Scene ${i + 1} of 9`, { exact: true }).waitFor()
     if (i === 1) {
-      await click('Show cleaned scan')
-      await click('Show raw scan')
+      await setTimeline(11)
+      await shot('step1-clean')
+      await click('2. Contrast')
+      await click('4. Deskew')
+      await shot('step1-deskew')
     }
     if (i === 2) {
-      await setTimeline(21)
+      await setTimeline(23)
       assert.equal(await page.locator('.story-picture .yolo-box').count(), 3)
       await shot('step2-yolo')
     }
     if (i === 5) {
-      await setTimeline(47)
+      await setTimeline(49)
       assert.equal(await page.locator('.story-picture .pin-anchor').count(), 6)
       await click('Join wires at dot')
       await page.getByText('Junction Dot → 1 Merged Node').waitFor()
@@ -89,7 +92,7 @@ try {
       await shot('step6-netlist')
     }
     if (i === 7) {
-      await setTimeline(69)
+      await setTimeline(71)
       await page.getByText('CONTEXT PIPE (FROM STEP 1)').waitFor()
       await shot('step7-converge')
     }

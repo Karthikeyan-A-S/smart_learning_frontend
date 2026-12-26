@@ -43,6 +43,7 @@ interface SchematicProps {
   r?: number
   highlight?: 'parts' | 'wires' | 'probe' | null
   currentMa?: number
+  inkColor?: string
 }
 
 function Schematic({
@@ -57,9 +58,10 @@ function Schematic({
   v = 5,
   r = 1000,
   highlight = null,
-  currentMa = 0
+  currentMa = 0,
+  inkColor = INK
 }: SchematicProps) {
-  const baseStroke = print ? INK : MINT
+  const baseStroke = print ? inkColor : MINT
   const activeParts = highlight === 'parts'
   const activeWires = highlight === 'wires'
   const activeProbe = highlight === 'probe'
@@ -122,7 +124,7 @@ function Schematic({
       )}
 
       {/* Labels */}
-      <g opacity={1 - hideLabels} fill={print ? INK : '#f2f8ff'} stroke="none" textAnchor="middle" className="svg-label">
+      <g opacity={1 - hideLabels} fill={print ? inkColor : '#f2f8ff'} stroke="none" textAnchor="middle" className="svg-label">
         <text x="65" y="146">V1</text>
         <text x="65" y="232">{v} V</text>
         <text x="320" y="46" fill={activeParts ? GOLD : undefined}>R1 · {r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`}</text>
@@ -306,10 +308,10 @@ function ScenePdfSplit({ p }: { p: number }) {
       <g transform={`translate(540 ${146 + (1 - cardT) * 6})`} opacity={0.15 + 0.85 * cardT}>
         <rect width="294" height="148" rx="14" className="flow-card flow-card-mint" strokeWidth="2.2" />
         <text x="16" y="24" fill={MINT} className="flow-card-kicker">2 · CIRCUIT IMAGES → NEXT PIPELINE</text>
-        {/* Circuit diagram directly inside the card */}
-        <rect x="14" y="34" width="266" height="98" rx="10" fill="#081623" stroke={MINT} strokeOpacity="0.45" />
+        {/* Circuit diagram directly inside the card on white paper */}
+        <rect x="14" y="34" width="266" height="98" rx="10" fill="#ffffff" stroke={MINT} strokeWidth="1.6" />
         <g transform="translate(56 36) scale(0.29)">
-          <Schematic />
+          <Schematic print inkColor="#11263a" />
         </g>
       </g>
 
@@ -352,71 +354,143 @@ function ScenePdfSplit({ p }: { p: number }) {
   )
 }
 
-/* Stage 2: OpenCV Laser Scan Deskew + Contrast + Denoise */
+/* Stage 2: OpenCV 4-Step Preprocessing Sub-Pipeline on Paper */
 function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
-  const activeWipe = wipe !== undefined ? wipe : smooth(ramp(p, 0.14, 0.86))
-  const wipeX = 165 + activeWipe * 630
-  const tilt = -6 * (1 - smooth(ramp(activeWipe, 0.15, 0.75)))
+  const t = wipe !== undefined ? wipe : p
+  const subStep = t < 0.24 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3
+
+  const grayT = smooth(ramp(t, 0.04, 0.22))
+  const contrastT = smooth(ramp(t, 0.24, 0.46))
+  const denoisePing = ramp(t, 0.48, 0.6)
+  const denoiseGone = smooth(ramp(t, 0.56, 0.72))
+  const deskewT = smooth(ramp(t, 0.75, 0.94))
+
+  const tilt = -6.2 * (1 - deskewT)
+  // Smoothly shift aged cream paper (#e5decb) -> light gray (#e4e7eb) -> crisp white (#ffffff)
+  const paperColor =
+    contrastT > 0.1
+      ? `rgb(${Math.round(228 + 27 * contrastT)}, ${Math.round(231 + 24 * contrastT)}, ${Math.round(235 + 20 * contrastT)})`
+      : `rgb(${Math.round(229 - 1 * grayT)}, ${Math.round(222 + 9 * grayT)}, ${Math.round(203 + 32 * grayT)})`
+  const inkOpacity = 0.36 + 0.64 * contrastT
+  const inkColor = contrastT > 0.45 ? '#071522' : '#4a5a6a'
+  const speckOpacity = (0.52 + 0.38 * contrastT) * (1 - denoiseGone)
+
+  const subStages = ['1. Grayscale', '2. Contrast', '3. Denoise', '4. Deskew']
+  const subX = [212, 390, 568, 746]
+  const statusTexts = [
+    '1/4 · cvtColor(BGR → GRAY) working frame',
+    '2/4 · Percentile [1, 99] contrast stretch onto white paper',
+    '3/4 · connectedComponentsWithStats removes isolated specks',
+    deskewT > 0.85
+      ? '4/4 · HoughLinesP + warpAffine → 0.0° clean paper circuit'
+      : '4/4 · Measuring Hough line angle (-6.2°) & rotating level…'
+  ]
 
   return (
     <g>
-      <defs>
-        <clipPath id="scan-raw-clip">
-          <rect x={wipeX} y="32" width={850 - wipeX} height="370" />
-        </clipPath>
-        <clipPath id="scan-clean-clip">
-          <rect x="115" y="32" width={Math.max(0, wipeX - 115)} height="370" />
-        </clipPath>
-        <linearGradient id="laserGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={MINT} stopOpacity="0" />
-          <stop offset="50%" stopColor={MINT} stopOpacity="0.45" />
-          <stop offset="100%" stopColor={MINT} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      {/* Raw Crooked & Speckled Scan (Right of Laser) */}
-      <g clipPath="url(#scan-raw-clip)">
-        <g transform="rotate(-6 480 220)">
-          <rect x="180" y="54" width="600" height="328" rx="14" fill="#ece5d3" />
-          <g transform="translate(220 74) scale(0.84)" opacity="0.42">
-            <Schematic print />
-          </g>
-          {Array.from({ length: 72 }, (_, i) => (
-            <circle
-              key={i}
-              cx={196 + ((i * 97) % 568)}
-              cy={68 + ((i * 61) % 300)}
-              r={1.4 + (i % 3) * 0.6}
-              fill="#42515f"
-              opacity="0.72"
+      {/* Top 4-Step Preprocessing Mini-Pipeline */}
+      {subX.slice(0, -1).map((x1, i) => {
+        const x2 = subX[i + 1]
+        const done = i < subStep
+        return (
+          <g key={i}>
+            <line x1={x1} y1="48" x2={x2} y2="48" stroke="#1b3248" strokeWidth="7" strokeLinecap="round" />
+            <line
+              x1={x1}
+              y1="48"
+              x2={x2}
+              y2="48"
+              stroke={MINT}
+              strokeOpacity={done ? 0.9 : 0.18}
+              strokeWidth="2.8"
             />
-          ))}
-        </g>
-        <g transform="translate(690 76)">
-          <rect x="-58" y="-13" width="116" height="24" rx="12" fill="#2a1f1a" stroke={GOLD} />
-          <text y="3" textAnchor="middle" fill={GOLD} fontSize="11" fontWeight="700">RAW · TILT -6.2°</text>
-        </g>
-      </g>
-
-      {/* Cleaned Deskewed High-Contrast Output (Left of Laser) */}
-      <g clipPath="url(#scan-clean-clip)">
-        <g transform={`rotate(${tilt * 0.15} 480 220)`}>
-          <rect x="180" y="54" width="600" height="328" rx="14" className="clean-plate" />
-          <g transform="translate(220 74) scale(0.84)">
-            <Schematic />
+            {done && (
+              <line x1={x1 + 12} y1="48" x2={x2 - 12} y2="48" className="pipe-flow-dashes" stroke="#fff" strokeWidth="1.8" />
+            )}
           </g>
+        )
+      })}
+
+      {subStages.map((label, i) => {
+        const active = i === subStep
+        const done = i < subStep
+        return (
+          <g key={label} transform={`translate(${subX[i]} 48)`}>
+            <rect
+              x="-60"
+              y="-15"
+              width="120"
+              height="30"
+              rx="15"
+              fill={active ? MINT : done ? '#113a35' : '#0d1f30'}
+              stroke={active || done ? MINT : '#365069'}
+              strokeWidth="1.6"
+            />
+            <text
+              y="4"
+              textAnchor="middle"
+              fill={active ? '#071b22' : done ? MINT : '#9db4ca'}
+              fontSize="11.5"
+              fontWeight="800"
+            >
+              {done ? `✓ ${label.slice(3)}` : label}
+            </text>
+          </g>
+        )
+      })}
+
+      {/* Center Paper Circuit Sheet Undergoing All 4 Steps */}
+      <g transform={`translate(480 242) rotate(${tilt}) translate(-480 -242)`}>
+        <rect
+          x="198"
+          y="96"
+          width="564"
+          height="284"
+          rx="14"
+          fill={paperColor}
+          stroke={deskewT > 0.85 ? MINT : '#8fa5b8'}
+          strokeWidth={deskewT > 0.85 ? 2.6 : 1.5}
+        />
+
+        <g transform="translate(226 110) scale(0.79)" opacity={inkOpacity}>
+          <Schematic print inkColor={inkColor} wireWidth={3.8 + 0.9 * contrastT} showGround />
         </g>
-        <g transform="translate(268 76)">
-          <rect x="-66" y="-13" width="132" height="24" rx="12" fill="#092c27" stroke={MINT} />
-          <text y="3" textAnchor="middle" fill={MINT} fontSize="11" fontWeight="700">CLEAN · ANGLE 0.0°</text>
-        </g>
+
+        {/* Dust Speckles (brighten during contrast, ping during denoise, vanish after) */}
+        {speckOpacity > 0.02 &&
+          Array.from({ length: 72 }, (_, i) => {
+            const sx = 214 + ((i * 97) % 532)
+            const sy = 110 + ((i * 61) % 256)
+            return (
+              <g key={i}>
+                <circle cx={sx} cy={sy} r={1.4 + (i % 3) * 0.55} fill="#253545" opacity={speckOpacity} />
+                {denoisePing > 0 && denoiseGone < 0.7 && i % 5 === 0 && (
+                  <circle cx={sx} cy={sy} r={5.5} fill="none" stroke={ROSE} strokeWidth="1.2" opacity={denoisePing * (1 - denoiseGone)} />
+                )}
+              </g>
+            )
+          })}
+
+        {/* Hough Line Angle Guides during Deskew */}
+        {subStep === 3 && deskewT < 0.92 && (
+          <g opacity={1 - ramp(deskewT, 0.7, 0.92)}>
+            <line x1="230" y1="178" x2="730" y2="178" stroke={SKY} strokeWidth="1.6" strokeDasharray="6 4" />
+            <line x1="230" y1="343" x2="730" y2="343" stroke={SKY} strokeWidth="1.6" strokeDasharray="6 4" />
+            <rect x="615" y="108" width="132" height="24" rx="12" fill="#0d2236" stroke={SKY} />
+            <text x="681" y="124" textAnchor="middle" fill={SKY} fontSize="11" fontWeight="800">
+              ANGLE: {tilt.toFixed(1)}°
+            </text>
+          </g>
+        )}
       </g>
 
-      {/* Laser Beam Curtain */}
-      <rect x={wipeX - 18} y="42" width="36" height="354" fill="url(#laserGrad)" />
-      <line x1={wipeX} y1="42" x2={wipeX} y2="396" stroke={MINT} strokeWidth="3" />
-      <circle cx={wipeX} cy="42" r="5" fill="#fff" />
-      <circle cx={wipeX} cy="396" r="5" fill="#fff" />
+      {/* Bottom Telemetry Bar */}
+      <g transform="translate(480 404)">
+        <rect x="-248" y="-14" width="496" height="26" rx="13" className="stage-hud-pill" />
+        <text y="3" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="750">
+          {statusTexts[subStep]}
+        </text>
+      </g>
     </g>
   )
 }

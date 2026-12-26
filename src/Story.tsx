@@ -29,7 +29,7 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
   const exit = step < scenes.length - 1 ? clamp((local - 0.93) / 0.07) : 0
   const slideX = (1 - enter) ** 2 * -26 + exit ** 2 * 26
 
-  const wipeValue = scanWipe ?? (step === 1 ? Math.min(1, Math.max(0, (local - 0.14) / 0.72)) : 0)
+  const wipeValue = scanWipe ?? (step === 1 ? local : 0)
   const dotActive = joinDot ?? local > 0.76
 
   function handleDrop(e: React.DragEvent) {
@@ -161,27 +161,44 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
           {/* Step-specific interactive mini-controls */}
           {step === 1 && (
             <div className="story-controls" onClick={e => e.stopPropagation()}>
+              {(
+                [
+                  ['1. Gray', 0.12],
+                  ['2. Contrast', 0.44],
+                  ['3. Denoise', 0.7],
+                  ['4. Deskew', 0.98]
+                ] as const
+              ).map(([label, pos]) => {
+                const activeSub =
+                  (pos === 0.12 && wipeValue < 0.24) ||
+                  (pos === 0.44 && wipeValue >= 0.24 && wipeValue < 0.5) ||
+                  (pos === 0.7 && wipeValue >= 0.5 && wipeValue < 0.75) ||
+                  (pos === 0.98 && wipeValue >= 0.75)
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`story-check${activeSub ? ' is-selected' : ''}`}
+                    onClick={() => {
+                      setScanWipe(pos)
+                      compare()
+                    }}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
               <label className="wipe-control">
-                <span>Laser wipe</span>
+                <span>Step progress</span>
                 <input
                   type="range"
-                  aria-label="Scan wipe position"
+                  aria-label="Preprocessing progress"
                   min={0}
                   max={100}
                   value={Math.round(wipeValue * 100)}
                   onChange={e => setScanWipe(+e.target.value / 100)}
                 />
               </label>
-              <button
-                type="button"
-                className="story-check"
-                onClick={() => {
-                  setScanWipe(wipeValue > 0.5 ? 0 : 1)
-                  compare()
-                }}
-              >
-                {wipeValue > 0.5 ? 'Show raw scan' : 'Show cleaned scan'}
-              </button>
             </div>
           )}
 

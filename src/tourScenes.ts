@@ -37,19 +37,19 @@ export const scenes: readonly SceneSpec[] = [
     id: 'clean-scan',
     chapter: 1,
     shortLabel: 'Clean Scan',
-    title: 'Straighten & clean the scanned figure',
-    method: 'OpenCV · Preprocessing',
-    duration: 8.5,
-    pipeOut: 'Clean ink',
+    title: 'Preprocess the figure step by step',
+    method: 'OpenCV · 4-step preprocessing',
+    duration: 10.5,
+    pipeOut: 'Clean paper',
     accent: '#63e6be',
     story: [
-      'A crooked, dusty scan arrives from the PDF pipe.',
-      'A laser pass deskews the angle, stretches contrast, and clears specks.',
-      'Crisp high-contrast conductors advance down the pipe.'
+      'Convert the tilted crop to grayscale and stretch 1–99% intensity contrast.',
+      'Connected components spot and erase isolated dust speckles on the paper.',
+      'Hough line detection straightens skew to 0.0°—giving a crisp paper circuit.'
     ],
-    highlights: ['Deskew -6° → 0°', 'Contrast stretch', 'Speckle removal'],
+    highlights: ['Grayscale + Contrast', 'Speckle removal', 'Hough deskew → 0.0°'],
     detail:
-      'Intensity percentiles guide contrast stretching, connected components remove isolated single-pixel dust, and dominant line segments estimate page skew while keeping the original scan available for review.'
+      'Matches the real vision.prepare() pipeline: BGR→Grayscale, 1–99% percentile contrast stretching, connected-component 1 px speckle filtering, and HoughLinesP median-angle warpAffine deskew onto white paper.'
   },
   {
     id: 'find-symbols',
