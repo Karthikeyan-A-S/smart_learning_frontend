@@ -230,69 +230,51 @@ function PipeFrame({ step, progress, children }: { step: number; progress: numbe
   )
 }
 
-/* Stage 1: PDF Opening -> Flowchart Split -> Circuit Image Hand-off */
+/* Stage 1: Fast PDF Split -> PDF Text / Circuit Images (into Pipeline) / Graph Images */
 function ScenePdfSplit({ p }: { p: number }) {
-  const openT = smooth(ramp(p, 0, 0.22))
-  const splitT = smooth(ramp(p, 0.18, 0.56))
-  const handoffT = smooth(ramp(p, 0.48, 0.88))
-  const intoPipeT = smooth(ramp(p, 0.82, 0.98))
-
-  // Circuit image physically lifts from page (215, 210) -> flowchart hub -> handoff capsule (710, 220) -> pipe (868, 220)
-  const cardX = handoffT < 1 ? 156 + handoffT * 468 : 624 + intoPipeT * 185
-  const cardY = handoffT < 1 ? 185 - Math.sin(handoffT * Math.PI) * 34 + handoffT * 10 : 195 + intoPipeT * 10
-  const cardScale = 1 - intoPipeT * 0.48
+  const openT = smooth(ramp(p, 0, 0.14))
+  const splitT = smooth(ramp(p, 0.1, 0.42))
+  const cardT = smooth(ramp(p, 0.24, 0.54))
+  const pipeJoinT = smooth(ramp(p, 0.46, 0.85))
 
   return (
     <g>
-      {/* Left: Open Lab Manual Sheet */}
-      <g transform={`translate(116 ${52 + (1 - openT) * 18})`}>
-        {/* Back Cover */}
-        <rect x="-8" y="8" width="212" height="332" rx="12" fill="#2a3d52" opacity={0.45 + 0.55 * openT} />
-        {/* Page 1 */}
-        <rect x="0" y="0" width="210" height="332" rx="10" fill={PAPER} />
-        <text x="16" y="30" fill={INK} className="svg-doc-title">Diode characteristics</text>
-        <text x="178" y="30" fill="#5e7286" fontSize="11" fontWeight="700">p. 1</text>
+      {/* Left: Open Lab Manual Page */}
+      <g transform={`translate(114 ${52 + (1 - openT) * 14})`}>
+        <rect x="-7" y="7" width="206" height="330" rx="12" fill="#2a3d52" opacity={0.45 + 0.55 * openT} />
+        <rect x="0" y="0" width="206" height="330" rx="10" fill={PAPER} />
+        <text x="16" y="28" fill={INK} className="svg-doc-title">Diode characteristics</text>
+        <text x="174" y="28" fill="#5e7286" fontSize="11" fontWeight="700">p. 1</text>
 
-        {/* Aim block on sheet */}
-        <rect x="14" y="42" width="182" height="44" rx="6" fill={GOLD} fillOpacity="0.18" stroke={GOLD} strokeWidth="1.5" />
-        <path d="M24 58h140M24 72h104" stroke="#6d7e91" strokeWidth="5" strokeLinecap="round" />
+        {/* 1. PDF Text region */}
+        <rect x="14" y="40" width="178" height="46" rx="6" fill={GOLD} fillOpacity="0.2" stroke={GOLD} strokeWidth="1.5" />
+        <path d="M24 56h136M24 70h102" stroke="#607387" strokeWidth="5" strokeLinecap="round" />
 
-        {/* Figure 1 block on sheet */}
-        <rect
-          x="14"
-          y="96"
-          width="182"
-          height="136"
-          rx="8"
-          fill={handoffT > 0.05 ? '#dff7f0' : '#fff'}
-          stroke={MINT}
-          strokeWidth={handoffT > 0.05 ? 2.5 : 1.5}
-          strokeDasharray={handoffT > 0.25 ? '5 4' : undefined}
-        />
-        <g transform="translate(22 102) scale(0.25)" opacity={handoffT > 0.2 ? 0.3 : 1}>
+        {/* 2. Circuit diagram region */}
+        <rect x="14" y="96" width="178" height="136" rx="8" fill="#e6faf4" stroke={MINT} strokeWidth="2" />
+        <g transform="translate(20 102) scale(0.25)">
           <Schematic print />
         </g>
-        <text x="105" y="224" textAnchor="middle" fill={INK} fontSize="11" fontWeight="700">
-          Fig. 1 · Forward bias
+        <text x="103" y="222" textAnchor="middle" fill={INK} fontSize="11" fontWeight="750">
+          Circuit diagram
         </text>
 
-        {/* Table + Graph block on sheet */}
-        <rect x="14" y="242" width="182" height="74" rx="6" fill="#edf1f7" stroke="#b6c3d0" strokeWidth="1.2" />
-        <path d="M24 256h72v46H24z M24 272h72M24 287h72M60 256v46" stroke="#53687c" strokeWidth="1.4" fill="none" />
-        <path d="M114 254v48h72 M118 296q42 0 58 -36" stroke="#53687c" strokeWidth="1.6" fill="none" />
+        {/* 3. Graph image region */}
+        <rect x="14" y="242" width="178" height="72" rx="6" fill="#edf1f7" stroke="#98aabd" strokeWidth="1.4" />
+        <path d="M36 254v48h134 M42 296q78 0 112 -38" stroke="#425970" strokeWidth="2.2" fill="none" />
       </g>
 
-      {/* Flowchart Trunk from PDF to Split Node */}
-      <path d="M326 220H372" stroke="#7890a8" strokeWidth="3" strokeDasharray="5 4" />
-      <g transform="translate(414 220)">
-        <polygon points="0,-32 42,0 0,32 -42,0" className="flow-diamond" />
+      {/* Trunk into Flowchart Split Node */}
+      <path d="M320 220H366" stroke="#7c96b0" strokeWidth="3.5" />
+      <g transform={`translate(408 220) scale(${0.85 + 0.15 * openT})`}>
+        <polygon points="0,-30 42,0 0,30 -42,0" className="flow-diamond" />
         <text y="-2" textAnchor="middle" className="flow-diamond-text">SPLIT</text>
-        <text y="11" textAnchor="middle" className="flow-diamond-sub">Page 1</text>
+        <text y="11" textAnchor="middle" className="flow-diamond-sub">PDF</text>
       </g>
 
-      {/* Branch 1 (TOP): Aim & Procedure -> Up to Context Bus Pipe */}
+      {/* Branch 1 (TOP): PDF Text -> Up to Context Pipe */}
       <path
-        d="M414 188 V92 Q414 78 430 78 H555"
+        d="M408 190 V88 Q408 74 424 74 H536"
         fill="none"
         stroke={GOLD}
         strokeWidth="3.5"
@@ -300,75 +282,72 @@ function ScenePdfSplit({ p }: { p: number }) {
         strokeDasharray="1"
         strokeDashoffset={1 - splitT}
       />
-      <g transform={`translate(560 40)`} opacity={ramp(splitT, 0.25, 0.7)}>
-        <rect width="268" height="76" rx="12" className="flow-card flow-card-amber" />
-        <text x="16" y="27" fill={GOLD} className="flow-card-kicker">1 · TEXT &amp; AIM BRANCH</text>
-        <text x="16" y="49" className="flow-card-title">“Study forward diode current”</text>
-        <text x="16" y="66" className="flow-card-sub">Sent via top Context Pipe → Lesson AI</text>
-        {/* Pipe going up out of chamber */}
-        <path d="M134 0V-26" stroke={GOLD} strokeWidth="6" />
-        <polygon points="134,-33 127,-21 141,-21" fill={GOLD} />
+      <g transform={`translate(540 ${34 + (1 - cardT) * 8})`} opacity={0.15 + 0.85 * cardT}>
+        <rect width="294" height="78" rx="12" className="flow-card flow-card-amber" />
+        <rect x="14" y="16" width="54" height="46" rx="8" fill="#231f16" stroke={GOLD} strokeOpacity="0.6" />
+        <path d="M24 30h34M24 41h28M24 52h20" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
+        <text x="82" y="30" fill={GOLD} className="flow-card-kicker">1 · PDF TEXT</text>
+        <text x="82" y="51" className="flow-card-title">Aim &amp; Instructions</text>
+        <text x="82" y="67" className="flow-card-sub">Sent via Context Pipe ↗</text>
+        <path d="M147 0V-20" stroke={GOLD} strokeWidth="5" />
+        <polygon points="147,-27 141,-16 153,-16" fill={GOLD} />
       </g>
 
-      {/* Branch 2 (MIDDLE): Figure 1 Circuit -> Handoff into Main Pipeline */}
+      {/* Branch 2 (CENTER): Circuit Images -> Circuit sits inside card & feeds directly into pipeline */}
       <path
-        d="M456 220 H560"
+        d="M450 220 H540"
         fill="none"
         stroke={MINT}
-        strokeWidth="4"
+        strokeWidth="4.5"
         pathLength="1"
         strokeDasharray="1"
         strokeDashoffset={1 - splitT}
       />
-      <rect
-        x="560"
-        y="156"
-        width="268"
-        height="128"
-        rx="14"
-        className="flow-card flow-card-mint"
-        opacity={ramp(splitT, 0.15, 0.55)}
-      />
-      <text x="576" y="178" fill={MINT} className="flow-card-kicker" opacity={ramp(splitT, 0.2, 0.6)}>
-        2 · CIRCUIT HANDOFF → PIPELINE
-      </text>
-      <path
-        d="M828 220H866"
-        stroke={MINT}
-        strokeWidth="5"
-        opacity={handoffT > 0.7 ? 1 : 0.25}
-      />
-
-      {/* Branch 3 (BOTTOM): Tables & Printed Curve -> Kept Separate */}
-      <path
-        d="M414 252 V348 Q414 362 430 362 H555"
-        fill="none"
-        stroke="#7b8fa6"
-        strokeWidth="3"
-        strokeDasharray="6 4"
-        opacity={ramp(splitT, 0.2, 0.6)}
-      />
-      <g transform="translate(560 322)" opacity={ramp(splitT, 0.35, 0.8)}>
-        <rect width="268" height="76" rx="12" className="flow-card flow-card-muted" />
-        <text x="16" y="27" fill="#9fb2c7" className="flow-card-kicker">3 · TABLES &amp; PRINTED CURVE</text>
-        <text x="16" y="49" className="flow-card-title">Observation Grid · Fig. 2</text>
-        <text x="16" y="66" className="flow-card-sub">Parked separately (never wired as circuit)</text>
+      <g transform={`translate(540 ${146 + (1 - cardT) * 6})`} opacity={0.15 + 0.85 * cardT}>
+        <rect width="294" height="148" rx="14" className="flow-card flow-card-mint" strokeWidth="2.2" />
+        <text x="16" y="24" fill={MINT} className="flow-card-kicker">2 · CIRCUIT IMAGES → NEXT PIPELINE</text>
+        {/* Circuit diagram directly inside the card */}
+        <rect x="14" y="34" width="266" height="98" rx="10" fill="#081623" stroke={MINT} strokeOpacity="0.45" />
+        <g transform="translate(56 36) scale(0.29)">
+          <Schematic />
+        </g>
       </g>
 
-      {/* Physically Flying Circuit Card handed off from Flowchart -> Output Pipe */}
-      {handoffT > 0.02 && (
-        <g transform={`translate(${cardX} ${cardY}) scale(${cardScale})`}>
-          <rect x="-12" y="-12" width="194" height="114" rx="12" fill="#0d2331" stroke={MINT} strokeWidth="2.5" />
-          <rect x="-6" y="-6" width="182" height="102" rx="8" fill={PAPER} />
-          <g transform="translate(4 0) scale(0.26)">
-            <Schematic print />
-          </g>
-          <rect x="28" y="88" width="114" height="20" rx="10" fill={MINT} />
-          <text x="85" y="102" textAnchor="middle" fill="#08202a" fontSize="11" fontWeight="800">
-            FIG. 1 → PIPE
-          </text>
-        </g>
+      {/* Direct Pipe Join from Circuit Images Card to Outgoing Pipeline Port */}
+      <path d="M834 220H866" stroke="#1b3145" strokeWidth="14" />
+      <path
+        d="M834 220H866"
+        stroke={MINT}
+        strokeWidth="6"
+        opacity={0.25 + 0.75 * pipeJoinT}
+      />
+      {pipeJoinT > 0.05 && (
+        <path
+          d="M834 220H866"
+          className="pipe-flow-dashes"
+          stroke="#ffffff"
+          strokeWidth="2.5"
+          strokeOpacity={pipeJoinT}
+        />
       )}
+
+      {/* Branch 3 (BOTTOM): Graph Images -> Kept Separate */}
+      <path
+        d="M408 250 V352 Q408 366 424 366 H536"
+        fill="none"
+        stroke="#7b93ab"
+        strokeWidth="3.2"
+        strokeDasharray="6 4"
+        opacity={ramp(splitT, 0.15, 0.55)}
+      />
+      <g transform={`translate(540 ${324 + (1 - cardT) * 8})`} opacity={0.15 + 0.85 * cardT}>
+        <rect width="294" height="78" rx="12" className="flow-card flow-card-muted" />
+        <rect x="14" y="16" width="54" height="46" rx="8" fill="#101f2e" stroke="#627d96" />
+        <path d="M23 24v30h36 M26 50q20 0 29 -22" stroke="#9bb2c9" strokeWidth="2.2" fill="none" />
+        <text x="82" y="30" fill="#a8bed4" className="flow-card-kicker">3 · GRAPH IMAGES</text>
+        <text x="82" y="51" className="flow-card-title">Printed Graphs</text>
+        <text x="82" y="67" className="flow-card-sub">Kept separate for comparison</text>
+      </g>
     </g>
   )
 }

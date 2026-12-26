@@ -59,7 +59,7 @@ try {
   }
 
   // Scrub Scene 1 into the Flowchart Split view
-  await setTimeline(8)
+  await setTimeline(3.8)
   await page.getByText('SPLIT', { exact: true }).waitFor()
   await shot('step0-flowchart')
 
@@ -71,12 +71,12 @@ try {
       await click('Show raw scan')
     }
     if (i === 2) {
-      await setTimeline(27)
+      await setTimeline(21)
       assert.equal(await page.locator('.story-picture .yolo-box').count(), 3)
       await shot('step2-yolo')
     }
     if (i === 5) {
-      await setTimeline(52)
+      await setTimeline(47)
       assert.equal(await page.locator('.story-picture .pin-anchor').count(), 6)
       await click('Join wires at dot')
       await page.getByText('Junction Dot → 1 Merged Node').waitFor()
@@ -89,7 +89,7 @@ try {
       await shot('step6-netlist')
     }
     if (i === 7) {
-      await setTimeline(74)
+      await setTimeline(69)
       await page.getByText('CONTEXT PIPE (FROM STEP 1)').waitFor()
       await shot('step7-converge')
     }

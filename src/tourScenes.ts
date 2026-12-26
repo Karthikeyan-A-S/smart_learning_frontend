@@ -19,19 +19,19 @@ export const scenes: readonly SceneSpec[] = [
     id: 'pdf-split',
     chapter: 0,
     shortLabel: 'PDF Split',
-    title: 'Open the manual & split the page',
-    method: 'PDF · Flowchart analysis',
-    duration: 11.5,
-    pipeOut: 'Fig. 1 image',
+    title: 'Split the PDF into text, circuits & graphs',
+    method: 'PDF · Flowchart split',
+    duration: 6.5,
+    pipeOut: 'Circuit image',
     accent: '#ffcf70',
     story: [
       'Open Diode characteristics.pdf to page 1.',
-      'A flowchart splits Aim text up to the Context Pipe and parks Tables separately.',
-      'Figure 1 lifts off the chart and enters the main circuit pipeline.'
+      'The page splits cleanly into PDF Text, Circuit Images, and Graph Images.',
+      'Circuit Images joins straight into the next pipeline stage.'
     ],
-    highlights: ['Aim → Context Pipe', 'Table → Reference', 'Fig. 1 → Main Pipeline'],
+    highlights: ['PDF Text', 'Circuit Images → Pipeline', 'Graph Images'],
     detail:
-      'Page geometry and captions separate reading instructions, data tables, and circuit figures. The teaching aim travels directly along the Context Bus to lesson generation while Figure 1 enters image processing.'
+      'Page geometry and captions separate PDF Text, Circuit Images, and Graph Images. The circuit diagram routes directly into the image pipeline while text aims follow the Context Pipe to lesson generation.'
   },
   {
     id: 'clean-scan',

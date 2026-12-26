@@ -18,10 +18,10 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
   const [netlistGroup, setNetlistGroup] = useState<'parts' | 'wires' | 'probe' | null>(null)
   const [dragOver, setDragOver] = useState(false)
 
-  const intro = step === 0 && progress < 0.13
+  const intro = step === 0 && progress < 0.14
   const dropT = clamp(progress / 0.08)
-  const launchT = clamp((progress - 0.07) / 0.06)
-  const local = step === 0 ? clamp((progress - 0.13) / 0.87) : progress
+  const launchT = clamp((progress - 0.07) / 0.07)
+  const local = step === 0 ? clamp((progress - 0.14) / 0.86) : progress
   const beat = Math.min(2, Math.floor(local * 3))
   const caption = scene.story[beat]
 
