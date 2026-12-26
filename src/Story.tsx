@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { FileText, UploadCloud, GitFork, ArrowRight } from 'lucide-react'
+import { FileText, ArrowRight, PackageCheck } from 'lucide-react'
 import TourArt, { clamp } from './TourArt'
 import { scenes } from './tourScenes'
 
@@ -16,10 +16,12 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
   const [scanWipe, setScanWipe] = useState<number | undefined>(undefined)
   const [joinDot, setJoinDot] = useState<boolean | undefined>(undefined)
   const [netlistGroup, setNetlistGroup] = useState<'parts' | 'wires' | 'probe' | null>(null)
+  const [dragOver, setDragOver] = useState(false)
 
-  const intro = step === 0 && progress < 0.1
-  const upload = clamp(progress * 10)
-  const local = step === 0 ? clamp((progress - 0.1) / 0.9) : progress
+  const intro = step === 0 && progress < 0.13
+  const dropT = clamp(progress / 0.08)
+  const launchT = clamp((progress - 0.07) / 0.06)
+  const local = step === 0 ? clamp((progress - 0.13) / 0.87) : progress
   const beat = Math.min(2, Math.floor(local * 3))
   const caption = scene.story[beat]
 
@@ -30,6 +32,12 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
   const wipeValue = scanWipe ?? (step === 1 ? Math.min(1, Math.max(0, (local - 0.14) / 0.72)) : 0)
   const dotActive = joinDot ?? local > 0.76
 
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault()
+    setDragOver(false)
+    if (progress === 0) start()
+  }
+
   return (
     <div className="story" style={{ '--accent': scene.accent } as React.CSSProperties}>
       <div className="story-grid" />
@@ -37,34 +45,84 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
 
       {intro && !advanced ? (
         <div className="story-upload">
-          <div className="intro-split-preview" aria-hidden="true">
-            <div className="sample-page">
-              <FileText size={48} />
-              <b>PDF</b>
-            </div>
-            <div className="intro-flow-arrow">
-              <GitFork size={22} />
-              <span>Flowchart Split</span>
-              <ArrowRight size={18} />
-            </div>
-            <div className="intro-pipe-chip">Main Circuit Pipeline</div>
-          </div>
-
           <small>Interactive pipeline story · 9 stages</small>
           <h2>From lab manual to a live circuit</h2>
-          <p>Diode characteristics.pdf · Flowchart split &amp; end-to-end flow</p>
+          <p>Drop the sample PDF into the pipeline box to watch the flowchart split and run</p>
 
-          {progress === 0 ? (
-            <button type="button" onClick={start}>
-              <UploadCloud size={20} /> Upload sample PDF
+          <div className="drop-workbench">
+            {/* Draggable / Clickable Sample PDF */}
+            <button
+              type="button"
+              className={`drop-source-pdf${progress > 0 ? ' is-dropping' : ''}`}
+              draggable={progress === 0}
+              aria-label="Drag or click sample PDF into box"
+              onDragStart={e => {
+                e.dataTransfer.setData('text/plain', 'sample-pdf')
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onClick={() => {
+                if (progress === 0) start()
+              }}
+              style={
+                progress > 0
+                  ? {
+                      transform: `translate(${dropT * 195}px, ${-Math.sin(dropT * Math.PI) * 32}px) scale(${1 - dropT * 0.35}) rotate(${-5 * (1 - dropT)}deg)`,
+                      opacity: 1 - clamp((dropT - 0.75) / 0.25)
+                    }
+                  : undefined
+              }
+            >
+              <div className="sample-page">
+                <FileText size={42} />
+                <b>PDF</b>
+              </div>
+              <span className="pdf-file-name">Diode characteristics.pdf</span>
+              <span className="pdf-drag-hint">Drag or click →</span>
             </button>
-          ) : (
-            <div className="file-progress">
-              <progress max={1} value={upload} />
-              <span>{upload >= 1 ? 'Splitting page 1 into flowchart…' : `Loading sample… ${Math.floor(upload * 100)}%`}</span>
+
+            <div className="drop-connector" aria-hidden="true">
+              <ArrowRight size={20} />
             </div>
-          )}
-          <span className="intro-note">Demo walkthrough · Runs locally in your browser</span>
+
+            {/* Target Pipeline Drop Box */}
+            <button
+              type="button"
+              className={`drop-intake-box${dragOver ? ' is-over' : ''}${progress > 0 ? ' is-active' : ''}`}
+              aria-label="Drop sample PDF"
+              onDragOver={e => {
+                e.preventDefault()
+                if (!dragOver) setDragOver(true)
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={handleDrop}
+              onClick={() => {
+                if (progress === 0) start()
+              }}
+            >
+              {progress === 0 ? (
+                <>
+                  <div className="drop-box-slot" aria-hidden="true">
+                    <span>Drop PDF on this box</span>
+                  </div>
+                  <strong>{dragOver ? 'Release to start pipeline!' : 'Pipeline Intake Box'}</strong>
+                  <span className="drop-box-sub">Starts Flowchart Split → Circuit Pipeline</span>
+                </>
+              ) : (
+                <div className="drop-box-received">
+                  <PackageCheck size={28} />
+                  <strong>{dropT < 0.85 ? 'Receiving Diode characteristics.pdf…' : 'PDF in box · Building pipeline…'}</strong>
+                  <progress max={1} value={dropT >= 0.85 ? launchT : dropT} />
+                </div>
+              )}
+            </button>
+
+            <div className="drop-pipe-outlet" aria-hidden="true">
+              <span className={`drop-pipe-beam${dropT >= 0.8 ? ' is-flowing' : ''}`} />
+              <span className="drop-pipe-chip">Pipeline</span>
+            </div>
+          </div>
+
+          <span className="intro-note">Animation walkthrough · Drag the PDF onto the box or click to run</span>
         </div>
       ) : (
         <>

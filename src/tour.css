@@ -615,7 +615,7 @@ dialog.tour-shell:has(.tour-wide) {
   opacity: 0.78;
 }
 
-/* Intro Upload Launch Screen */
+/* Intro PDF Drop-on-Box Workbench */
 .story-upload {
   position: absolute;
   inset: 0;
@@ -623,64 +623,179 @@ dialog.tour-shell:has(.tour-wide) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 2cqh, 18px);
+  gap: clamp(8px, 2cqh, 16px);
   text-align: center;
   color: var(--story-ink);
   padding: 20px;
 }
 
-.intro-split-preview {
+.drop-workbench {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
   justify-content: center;
+  gap: 14px;
+  margin: 10px 0 6px;
+  flex-wrap: wrap;
+  max-width: 820px;
+}
+
+.tour-frame .drop-source-pdf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(14, 32, 49, 0.9);
+  border: 1px solid #355470;
+  color: #f0f6fc;
+  cursor: grab;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tour-frame .drop-source-pdf:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: #ffcf70;
+  background: rgba(20, 42, 64, 0.95);
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.tour-frame .drop-source-pdf.is-dropping {
+  pointer-events: none;
+  z-index: 4;
 }
 
 .sample-page {
   position: relative;
-  padding: 18px;
-  border-radius: 16px;
+  padding: 14px;
+  border-radius: 14px;
   background: #ffffff;
   color: #1f3950;
-  box-shadow: -7px 7px #9ab4cc, 0 14px 28px rgba(4, 10, 18, 0.35);
+  box-shadow: -6px 6px #9ab4cc, 0 10px 22px rgba(4, 10, 18, 0.35);
   transform: rotate(-5deg);
 }
 
 .sample-page b {
   position: absolute;
-  bottom: 10px;
+  bottom: 8px;
   right: -10px;
   background: #c73c46;
   color: white;
-  font-size: 11px;
+  font-size: 10.5px;
   border-radius: 6px;
-  padding: 2px 8px;
+  padding: 2px 7px;
 }
 
-.intro-flow-arrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(16, 36, 54, 0.9);
-  border: 1px dashed #63e6be;
-  color: #63e6be;
+.pdf-file-name {
   font-size: 13px;
   font-weight: 700;
 }
 
-.intro-pipe-chip {
-  padding: 10px 16px;
-  border-radius: 12px;
+.pdf-drag-hint {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffcf70;
+}
+
+.drop-connector {
+  color: #63e6be;
+  opacity: 0.75;
+}
+
+.tour-frame .drop-intake-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(290px, 78vw);
+  min-height: 142px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: rgba(9, 25, 39, 0.92);
+  border: 2px dashed #63e6be;
+  color: #eef6ff;
+  box-shadow: inset 0 0 28px rgba(99, 230, 190, 0.08);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tour-frame .drop-intake-box:hover:not(:disabled),
+.tour-frame .drop-intake-box.is-over {
+  background: rgba(13, 45, 48, 0.94);
+  border-style: solid;
+  border-color: #9bf5db;
+  transform: scale(1.03);
+  box-shadow: 0 0 32px rgba(99, 230, 190, 0.25);
+  color: #ffffff;
+}
+
+.tour-frame .drop-intake-box.is-active {
+  border-style: solid;
+  background: rgba(13, 48, 45, 0.96);
+  box-shadow: 0 0 36px rgba(99, 230, 190, 0.32);
+}
+
+.drop-box-slot {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(99, 230, 190, 0.12);
+  border: 1px solid rgba(99, 230, 190, 0.35);
+  color: #63e6be;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.drop-box-sub {
+  font-size: 12px;
+  color: #9cb4ca;
+}
+
+.drop-box-received {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #63e6be;
+  width: 100%;
+}
+
+.drop-box-received strong {
+  color: #ffffff;
+  font-size: 13.5px;
+}
+
+.drop-box-received progress {
+  width: 100%;
+  accent-color: #63e6be;
+}
+
+.drop-pipe-outlet {
+  display: inline-flex;
+  align-items: center;
+}
+
+.drop-pipe-beam {
+  width: 44px;
+  height: 10px;
+  background: #1b3146;
+  border-top: 2px solid #2e4a66;
+  border-bottom: 2px solid #2e4a66;
+  position: relative;
+}
+
+.drop-pipe-beam.is-flowing {
+  background: linear-gradient(90deg, #63e6be, #ffcf70);
+  box-shadow: 0 0 18px rgba(99, 230, 190, 0.7);
+}
+
+.drop-pipe-chip {
+  padding: 9px 14px;
+  border-radius: 11px;
   background: linear-gradient(135deg, #133845, #0f4c46);
   border: 1px solid #63e6be;
   color: #ffffff;
   font-weight: 750;
-  font-size: 13.5px;
-  box-shadow: 0 0 24px rgba(99, 230, 190, 0.2);
+  font-size: 13px;
 }
 
 .story-upload p {
@@ -694,26 +809,39 @@ dialog.tour-shell:has(.tour-wide) {
   color: #89a2ba;
 }
 
-.story-upload button {
-  background: var(--brand, #187b6f);
-  color: #ffffff;
-  font-size: 16px;
-  gap: 10px;
-  padding: 12px 24px;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+html:not([data-theme='dark']) .tour-frame .drop-source-pdf {
+  background: #ffffff;
+  border-color: #c9d8e7;
+  color: #162b42;
 }
 
-.tour-frame .story-upload button:hover:not(:disabled) {
-  background: #126158;
-  color: #ffffff;
+html:not([data-theme='dark']) .tour-frame .drop-source-pdf .pdf-drag-hint {
+  color: #9e5b00;
 }
 
-.file-progress {
-  display: grid;
-  gap: 6px;
-  width: min(280px, 80vw);
-  accent-color: #63e6be;
+html:not([data-theme='dark']) .tour-frame .drop-intake-box {
+  background: #ffffff;
+  color: #13283d;
+  border-color: #198879;
+}
+
+html:not([data-theme='dark']) .tour-frame .drop-intake-box.is-over,
+html:not([data-theme='dark']) .tour-frame .drop-intake-box:hover:not(:disabled) {
+  background: #e9faf5;
+  color: #0e3832;
+}
+
+html:not([data-theme='dark']) .drop-box-slot {
+  background: #e4f7f2;
+  color: #0d6d5f;
+}
+
+html:not([data-theme='dark']) .drop-box-sub {
+  color: #4f677e;
+}
+
+html:not([data-theme='dark']) .drop-box-received strong {
+  color: #13283d;
 }
 
 /* Interactive Finale (Live ngspice Lab) */
