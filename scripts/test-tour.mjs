@@ -78,8 +78,13 @@ try {
       assert.equal(await page.locator('.story-picture .yolo-box').count(), 4)
       await shot('step2-yolo')
     }
+    if (i === 3) {
+      await setTimeline(28.5)
+      assert.equal(await page.locator('.story-picture .ocr-box').count(), 4)
+      await shot('step3-ocr')
+    }
     if (i === 5) {
-      await setTimeline(49)
+      await setTimeline(46.5)
       assert.equal(await page.locator('.story-picture .pin-anchor').count(), 6)
       await click('Join wires at dot')
       await page.getByText('Junction Dot → 1 Merged Node').waitFor()
@@ -92,7 +97,7 @@ try {
       await shot('step6-netlist')
     }
     if (i === 7) {
-      await setTimeline(71)
+      await setTimeline(68.5)
       await page.getByText('CONTEXT PIPE (FROM STEP 1)').waitFor()
       await shot('step7-converge')
     }

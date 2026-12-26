@@ -585,86 +585,103 @@ function SceneYolo({ p }: { p: number }) {
   )
 }
 
-/* Stage 4: CRAFT + PARSeq + Unit Normalization + Text Mask */
+/* Stage 4: Fast 4-Target OCR (V1, 5 V, R1 · 1 kΩ, D1) + Unit Scaling + White Text Mask */
 function SceneOcr({ p }: { p: number }) {
-  const maskT = smooth(ramp(p, 0.74, 0.94))
-  const scaleT = smooth(ramp(p, 0.56, 0.74))
-  const glyphReady = p > 0.44
+  const sweepT = smooth(ramp(p, 0.04, 0.28))
+  const decodeT = smooth(ramp(p, 0.22, 0.56))
+  const scaleT = smooth(ramp(p, 0.42, 0.64))
+  const maskT = smooth(ramp(p, 0.72, 0.94))
+  const sweepX = 122 + sweepT * 422
+
+  // Exact bounding boxes mapped to <g transform="translate(120 84) scale(0.68)">
   const regions = [
-    { x: 142, y: 152, w: 46, h: 32, raw: 'V1', decoded: 'Source ID: V1', at: 0.12 },
-    { x: 142, y: 222, w: 48, h: 32, raw: '5 V', decoded: 'Supply: 5.0 V', at: 0.28 },
-    { x: 266, y: 66, w: 130, h: 32, raw: glyphReady ? '1 kΩ' : '1 hΩ', decoded: scaleT > 0.6 ? '1000 Ω (×1,000)' : '1 kΩ', at: 0.42 }
+    { x: 146, y: 167, w: 36, h: 23, raw: 'V1', title: 'Source ID', decoded: 'Battery V1', color: '#d97706' },
+    { x: 144, y: 225, w: 40, h: 23, raw: '5 V', title: 'Supply Value', decoded: 'Bias = 5.0 V', color: '#0284c7' },
+    {
+      x: 294,
+      y: 98,
+      w: 88,
+      h: 24,
+      raw: decodeT > 0.45 ? '1 kΩ' : '1 hΩ',
+      title: 'SI Prefix × 1,000',
+      decoded: scaleT > 0.5 ? 'R1 = 1000 Ω' : 'R1 = 1 kΩ',
+      color: '#0d9488'
+    },
+    { x: 498, y: 198, w: 36, h: 23, raw: 'D1', title: 'Diode ID', decoded: 'Silicon D1', color: '#7c3aed' }
   ]
 
   return (
     <g>
-      <g transform="translate(118 76) scale(0.76)">
-        <Schematic hideLabels={maskT} />
+      {/* Left: Clean White Paper from Stage 3 */}
+      <rect x="108" y="64" width="440" height="312" rx="14" fill="#ffffff" stroke={GOLD} strokeWidth="2" />
+
+      <g transform="translate(120 84) scale(0.68)">
+        <Schematic print inkColor="#071522" wireWidth={4.4} hideLabels={maskT} showGround />
       </g>
 
-      {/* CRAFT Highlight Polygons */}
-      {regions.map((rg, i) => {
-        const active = p >= rg.at
-        const scan = clamp((p - rg.at) / 0.14)
-        if (!active) return null
+      {/* Fast single-pass CRAFT horizontal sweep across the whole sheet */}
+      {p < 0.34 && (
+        <g opacity={1 - ramp(p, 0.26, 0.34)}>
+          <rect x={sweepX - 18} y="70" width="36" height="300" fill={GOLD} fillOpacity="0.18" />
+          <line x1={sweepX} y1="70" x2={sweepX} y2="370" stroke="#d97706" strokeWidth="2.5" />
+        </g>
+      )}
+
+      {/* All 4 tightly-fitted text bounding boxes */}
+      {regions.map(rg => {
+        const boxCenter = rg.x + rg.w / 2
+        const hit = sweepX >= boxCenter || p >= 0.26
+        if (!hit) return null
         return (
-          <g key={rg.raw} opacity={1 - maskT * 0.75}>
+          <g key={rg.title} opacity={1 - maskT * 0.4}>
             <rect
+              className="ocr-box"
               x={rg.x}
               y={rg.y}
               width={rg.w}
               height={rg.h}
-              rx="6"
-              fill={GOLD}
-              fillOpacity="0.16"
-              stroke={GOLD}
+              rx="4"
+              fill={maskT > 0.3 ? '#ffffff' : rg.color}
+              fillOpacity={maskT > 0.3 ? maskT : 0.16}
+              stroke={rg.color}
               strokeWidth="2"
+              strokeDasharray={maskT > 0.3 ? '3 3' : undefined}
             />
-            {scan < 1 && (
-              <line
-                x1={rg.x}
-                y1={rg.y + rg.h * scan}
-                x2={rg.x + rg.w}
-                y2={rg.y + rg.h * scan}
-                stroke="#fff"
-                strokeWidth="2"
-              />
-            )}
           </g>
         )
       })}
 
-      {/* Right Panel: Decoder Chips */}
-      <g transform="translate(565 56)">
-        <text x="0" y="14" fill={GOLD} fontSize="12" fontWeight="800" letterSpacing="1.2">
-          CRAFT → PARSEQ → UNIT SCALING
+      {/* Right Panel: 4 Parallel OCR Decoder Tiles */}
+      <g transform="translate(566 44)">
+        <text x="0" y="14" fill={GOLD} fontSize="11.5" fontWeight="800" letterSpacing="1.1">
+          CRAFT + PARSEQ · 4 TEXT TARGETS
         </text>
         {regions.map((rg, i) => {
-          const cardT = smooth(ramp(p, rg.at, rg.at + 0.14))
+          const cardT = smooth(ramp(decodeT, i * 0.12, i * 0.12 + 0.55))
           return (
-            <g key={i} transform={`translate(${(1 - cardT) * 26} ${36 + i * 90})`} opacity={0.22 + cardT * 0.78}>
-              <rect width="272" height="74" rx="12" className="flow-card" />
-              <rect x="12" y="15" width="76" height="44" rx="8" fill="#091521" stroke={GOLD} strokeOpacity="0.55" />
-              <text x="50" y="43" textAnchor="middle" fill={GOLD} fontFamily="monospace" fontSize="16" fontWeight="750">
+            <g key={rg.title} transform={`translate(${(1 - cardT) * 18} ${28 + i * 74})`} opacity={0.25 + cardT * 0.75}>
+              <rect width="280" height="62" rx="11" className="flow-card" stroke={rg.color} strokeOpacity="0.6" />
+              <rect x="10" y="12" width="68" height="38" rx="8" fill="#091521" stroke={rg.color} strokeOpacity="0.7" />
+              <text x="44" y="36" textAnchor="middle" fill={GOLD} fontFamily="monospace" fontSize="14.5" fontWeight="800">
                 {rg.raw}
               </text>
-              <path d="M96 37h20" stroke={MINT} strokeWidth="2.5" />
-              <polygon points="122,37 113,32 113,42" fill={MINT} />
-              <text x="132" y="33" fill={MINT} fontSize="11" fontWeight="750">
-                {i === 2 ? 'SI PREFIX × 1,000' : 'DECODED LABEL'}
+              <path d="M86 31h18" stroke={MINT} strokeWidth="2.4" />
+              <polygon points="110,31 101,26 101,36" fill={MINT} />
+              <text x="118" y="26" fill={MINT} fontSize="10" fontWeight="800">
+                {rg.title.toUpperCase()}
               </text>
-              <text x="132" y="54" className="flow-card-title" fontSize="15">
+              <text x="118" y="45" className="flow-card-title" fontSize="14">
                 {rg.decoded}
               </text>
             </g>
           )
         })}
 
-        {/* Text Mask Badge */}
-        <g transform={`translate(0 ${316 - maskT * 10})`} opacity={maskT}>
-          <rect width="272" height="36" rx="10" fill="#0d292a" stroke={MINT} strokeWidth="1.6" />
-          <text x="136" y="23" textAnchor="middle" fill={MINT} fontSize="12.5" fontWeight="750">
-            TEXT MASKED ✓ (Letters won&apos;t short wires)
+        {/* Text Mask Output Pill */}
+        <g transform="translate(0 326)" opacity={0.35 + maskT * 0.65}>
+          <rect width="280" height="34" rx="10" fill={maskT > 0.5 ? '#0d312c' : '#102030'} stroke={MINT} strokeWidth="1.6" />
+          <text x="140" y="21" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="800">
+            {maskT > 0.5 ? 'TEXT MASKED WHITE ✓ (No fake wires)' : 'Preparing text mask for wire trace…'}
           </text>
         </g>
       </g>

@@ -73,19 +73,19 @@ export const scenes: readonly SceneSpec[] = [
     id: 'read-labels',
     chapter: 1,
     shortLabel: 'OCR & Units',
-    title: 'Read values, scale units & mask text',
+    title: 'Read all 4 labels, scale units & mask text',
     method: 'CRAFT + PARSeq · RapidOCR',
-    duration: 9,
+    duration: 6.5,
     pipeOut: '1000 Ω + mask',
     accent: '#ffd166',
     story: [
-      'CRAFT spots text regions across the figure.',
-      'PARSeq & RapidOCR decode labels and convert 1 kΩ to 1000 Ω.',
-      'Text ink is masked out so letters can never turn into fake wires.'
+      'CRAFT locks onto V1, 5 V, R1 · 1 kΩ, and D1 in one fast sweep.',
+      'PARSeq & RapidOCR decode all four labels and convert 1 kΩ to 1000 Ω.',
+      'Text regions are masked white so letters can never bridge wires.'
     ],
-    highlights: ['CRAFT text boxes', '1 kΩ × 1,000 = 1000 Ω', 'Text masked for tracing'],
+    highlights: ['4 text targets: V1, 5 V, R1, D1', '1 kΩ × 1,000 = 1000 Ω', 'Masked white for wiring'],
     detail:
-      'OCR runs alongside symbol detection to match designators and SI unit prefixes to nearby components. Masking text prevents characters like R1 or kΩ from bridging conductive paths.'
+      'OCR detects and decodes V1, 5 V, R1 · 1 kΩ, and D1 in parallel, normalizes SI prefixes (k → ×1,000), and erases text pixels to white (255) on the tracing frame so characters cannot create false conductors.'
   },
   {
     id: 'orient-diode',
