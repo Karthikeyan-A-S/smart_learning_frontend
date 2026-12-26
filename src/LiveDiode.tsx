@@ -87,17 +87,24 @@ export default function LiveDiode() {
           <svg viewBox="0 0 620 225" role="img" aria-label="Simulated current in milliamps versus diode voltage">
             <defs>
               <linearGradient id="curveFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#63e6be" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#63e6be" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.01" />
               </linearGradient>
+              <filter id="curveGlow" x="-8%" y="-20%" width="116%" height="140%">
+                <feGaussianBlur stdDeviation="2.5" result="b" />
+                <feMerge>
+                  <feMergeNode in="b" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
             </defs>
-            <path d="M66 32H594M66 102H594" stroke="#344859" strokeDasharray="4 6" />
+            <path d="M66 32H594M66 102H594" stroke="rgba(148,163,184,0.18)" strokeDasharray="4 6" />
             {/* 0.7V Silicon Knee Marker */}
-            <line x1={kneeX} y1="24" x2={kneeX} y2="172" stroke="#ffcf70" strokeOpacity="0.45" strokeDasharray="4 4" />
-            <text x={kneeX + 5} y="38" fill="#ffcf70" fontSize="13" fontWeight="700">~0.7 V knee</text>
+            <line x1={kneeX} y1="24" x2={kneeX} y2="172" stroke="#f5b963" strokeOpacity="0.45" strokeDasharray="4 4" />
+            <text x={kneeX + 5} y="38" fill="#f5b963" fontSize="13" fontWeight="700">~0.7 V knee</text>
 
-            <path d="M66 22V172H594" stroke="#8ca1b3" fill="none" />
-            <g fill="#cfdae8" fontSize="17">
+            <path d="M66 22V172H594" stroke="rgba(148,163,184,0.48)" fill="none" />
+            <g fill="#cbd5e1" fontSize="17">
               <text x="4" y="36">{max} mA</text>
               <text x="45" y="182">0</text>
               <text x="232" y="210">Diode voltage (V_D1)</text>
@@ -109,12 +116,21 @@ export default function LiveDiode() {
               points={`66,172 ${rows.map(row => `${x(row)},${y(row)}`).join(' ')} ${x(rows[100])},172`}
               fill="url(#curveFill)"
             />
-            <polyline points={rows.map(row => `${x(row)},${y(row)}`).join(' ')} stroke="#63e6be" strokeWidth="4" fill="none" />
+            <polyline
+              points={rows.map(row => `${x(row)},${y(row)}`).join(' ')}
+              stroke="#2dd4bf"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              filter="url(#curveGlow)"
+              fill="none"
+            />
 
             {/* Crosshairs + Active Operating Point */}
-            <line x1={x(point)} y1={y(point)} x2={x(point)} y2="172" stroke="#ffcf70" strokeOpacity="0.55" strokeDasharray="3 3" />
-            <line x1="66" y1={y(point)} x2={x(point)} y2={y(point)} stroke="#ffcf70" strokeOpacity="0.55" strokeDasharray="3 3" />
-            <circle cx={x(point)} cy={y(point)} r="8.5" fill="#ffcf70" stroke="#fff" strokeWidth="2.2" />
+            <line x1={x(point)} y1={y(point)} x2={x(point)} y2="172" stroke="#f5b963" strokeOpacity="0.52" strokeDasharray="3 3" />
+            <line x1="66" y1={y(point)} x2={x(point)} y2={y(point)} stroke="#f5b963" strokeOpacity="0.52" strokeDasharray="3 3" />
+            <circle cx={x(point)} cy={y(point)} r="13" fill="#f5b963" fillOpacity="0.18" />
+            <circle cx={x(point)} cy={y(point)} r="7.5" fill="#f5b963" stroke="#f8fafc" strokeWidth="2.2" />
           </svg>
         ) : (
           <div className="tour-plot-placeholder">Computing diode I–V curve…</div>

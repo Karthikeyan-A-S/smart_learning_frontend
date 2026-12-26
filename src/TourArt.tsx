@@ -2,13 +2,13 @@ import React from 'react'
 import { example } from './diode'
 import { scenes } from './tourScenes'
 
-const MINT = '#63e6be'
-const GOLD = '#ffcf70'
-const LILAC = '#c7b5ff'
-const SKY = '#70d6ff'
-const ROSE = '#ff8fa3'
-const PAPER = '#f6f2e7'
-const INK = '#183044'
+const MINT = '#2dd4bf'
+const GOLD = '#f5b963'
+const LILAC = '#a78bfa'
+const SKY = '#38bdf8'
+const ROSE = '#fb7185'
+const PAPER = '#f8f6f0'
+const INK = '#16283a'
 
 const WIRE_PATHS = ['M110 172V85H250', 'M390 85H520V158', 'M520 212V295H110V198']
 const NODE_COLORS = [GOLD, LILAC, MINT]
@@ -72,15 +72,15 @@ function Schematic({
       {/* Wires */}
       {WIRE_PATHS.map((d, i) => {
         const nodeT = clamp((nodeProgress * 3 - i) * 1.4)
-        const dim = highlight && !activeWires ? 0.35 : 1
+        const dim = highlight && !activeWires ? 0.42 : 1
         return (
           <g key={d} opacity={dim}>
-            <path d={d} stroke={nodes ? '#485a6f' : baseStroke} strokeWidth={wireWidth} />
+            <path d={d} stroke={nodes ? '#3a4e66' : baseStroke} strokeWidth={wireWidth} />
             {nodes && nodeT > 0 && (
               <path
                 d={d}
                 stroke={NODE_COLORS[i]}
-                strokeWidth={activeWires && i === 1 ? 6 : 4.5}
+                strokeWidth={activeWires && i === 1 ? 5.6 : 4.2}
                 pathLength="1"
                 strokeDasharray="1"
                 strokeDashoffset={1 - nodeT}
@@ -95,41 +95,43 @@ function Schematic({
         <path
           d="M110 172V85H520V295H110V198"
           stroke={GOLD}
-          strokeWidth="4.5"
+          strokeWidth="4.2"
           strokeDasharray="7 25"
           className="live-current-flow"
           style={{
             animationDuration: `${Math.max(0.28, Math.min(2.6, 2.2 / (0.35 + currentMa * 0.45)))}s`,
-            opacity: Math.min(1, 0.35 + currentMa * 0.16)
+            opacity: Math.min(1, 0.38 + currentMa * 0.16)
           }}
         />
       )}
 
       {/* Component Symbols */}
       <g
-        opacity={1 - hideSymbols * (ghostMode ? 0.78 : 1)}
+        opacity={1 - hideSymbols * (ghostMode ? 0.76 : 1)}
         strokeDasharray={ghostMode && hideSymbols > 0.2 ? '4 4' : undefined}
         stroke={activeParts ? GOLD : baseStroke}
-        strokeWidth={activeParts ? 4.8 : 4}
+        strokeWidth={activeParts ? 4.6 : 4}
       >
         <path d="M75 172h70 M90 198h40 M250 85h15l10 -15 20 30 20 -30 20 30 20 -30 10 15H390 M490 158h60l-30 54z M488 212h64" />
       </g>
 
-      {/* Ground Symbol (also cut/masked with hideSymbols during Wire Trace) */}
+      {/* Ground Symbol */}
       {(showGround || !print) && (
         <path
           d="M315 295v20m-23 0h46m-38 9h30m-22 9h14"
           stroke={nodes ? MINT : baseStroke}
           strokeDasharray={ghostMode && hideSymbols > 0.2 ? '4 4' : undefined}
-          opacity={hideSymbols > 0 ? 1 - hideSymbols * (ghostMode ? 0.78 : 1) : showGround ? 1 : 0.85}
+          opacity={hideSymbols > 0 ? 1 - hideSymbols * (ghostMode ? 0.76 : 1) : showGround ? 1 : 0.88}
         />
       )}
 
       {/* Labels */}
-      <g opacity={1 - hideLabels} fill={print ? inkColor : '#f2f8ff'} stroke="none" textAnchor="middle" className="svg-label">
+      <g opacity={1 - hideLabels} fill={print ? inkColor : '#eef4fb'} stroke="none" textAnchor="middle" className="svg-label">
         <text x="65" y="146">V1</text>
         <text x="65" y="232">{v} V</text>
-        <text x="320" y="46" fill={activeParts ? GOLD : undefined}>R1 · {r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`}</text>
+        <text x="320" y="46" fill={activeParts ? GOLD : undefined}>
+          R1 · {r >= 1000 ? `${r / 1000} kΩ` : `${r} Ω`}
+        </text>
         <text x="582" y="192">D1</text>
       </g>
 
@@ -141,7 +143,7 @@ function Schematic({
           const pos = ['translate(110 85)', 'translate(520 85)', 'translate(315 295)'][i]
           return (
             <g key={i} transform={pos} stroke="none" fill={color}>
-              <circle r={activeWires && i === 1 ? 9 : 7} />
+              <circle r={activeWires && i === 1 ? 8.5 : 6.5} />
               <text y="-16" textAnchor="middle" className="svg-node-tag">
                 {['N1', 'N2', 'GND'][i]}
               </text>
@@ -152,8 +154,8 @@ function Schematic({
       {/* Probe indicator */}
       {activeProbe && (
         <g transform="translate(520 158)">
-          <circle r="16" fill={MINT} fillOpacity="0.22" stroke={MINT} strokeWidth="2.5" />
-          <circle r="6" fill={MINT} stroke="none" />
+          <circle r="15" fill={MINT} fillOpacity="0.22" stroke={MINT} strokeWidth="2.2" />
+          <circle r="5.5" fill={MINT} stroke="none" />
         </g>
       )}
     </g>
@@ -171,57 +173,88 @@ function PipeFrame({ step, progress, children }: { step: number; progress: numbe
 
   return (
     <g>
-      {/* Main Chamber Backdrop */}
-      <rect x="94" y="14" width="772" height="412" rx="18" className="stage-chamber" />
-      <rect
-        x="94"
-        y="14"
-        width="772"
-        height="412"
-        rx="18"
-        fill="none"
-        stroke={accent}
-        strokeOpacity="0.28"
-        strokeWidth="1.5"
-      />
+      <defs>
+        <linearGradient id="chamberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#0b1220" />
+          <stop offset="55%" stopColor="#0f1829" />
+          <stop offset="100%" stopColor="#0a101b" />
+        </linearGradient>
+        <linearGradient id="cardSurfaceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#172236" />
+          <stop offset="100%" stopColor="#101827" />
+        </linearGradient>
+        <linearGradient id="pipeShellGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#182436" />
+          <stop offset="50%" stopColor="#2c3f59" />
+          <stop offset="100%" stopColor="#111a28" />
+        </linearGradient>
+        <radialGradient id="stageSpotlight" cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stopColor={accent} stopOpacity="0.09" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="loupeGlass" cx="45%" cy="40%" r="60%">
+          <stop offset="0%" stopColor="#152338" />
+          <stop offset="100%" stopColor="#070d17" />
+        </radialGradient>
+        <filter id="paperShadow" x="-10%" y="-10%" width="124%" height="128%">
+          <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#02060e" floodOpacity="0.48" />
+        </filter>
+        <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
 
-      {/* Left Incoming Pipe */}
+      {/* Main Studio Glass Chamber */}
+      <rect x="94" y="14" width="772" height="412" rx="20" fill="url(#chamberGrad)" filter="url(#paperShadow)" />
+      <rect x="94" y="14" width="772" height="412" rx="20" fill="url(#stageSpotlight)" />
+      {/* Subtle 1px inner glass rim */}
+      <rect x="94.5" y="14.5" width="771" height="411" rx="19.5" fill="none" stroke="#ffffff" strokeOpacity="0.1" />
+      <line x1="130" y1="15" x2="830" y2="15" stroke={accent} strokeOpacity="0.35" strokeWidth="1.5" />
+
+      {/* Left Cylindrical Incoming Conduit */}
       {hasIn && (
         <g>
-          <path d="M0 220H94" className="stage-pipe-shell" strokeWidth="18" />
-          <path d="M0 220H94" stroke={scenes[step - 1].accent} strokeOpacity="0.65" strokeWidth="6" />
-          <path d="M4 220H88" className="pipe-flow-dashes" stroke="#fff" strokeOpacity="0.7" strokeWidth="2.5" />
-          <rect x="86" y="204" width="12" height="32" rx="4" className="stage-flange" />
+          <rect x="0" y="212" width="94" height="16" fill="url(#pipeShellGrad)" />
+          <line x1="0" y1="220" x2="94" y2="220" stroke={scenes[step - 1].accent} strokeOpacity="0.6" strokeWidth="4.5" />
+          <line x1="4" y1="220" x2="88" y2="220" className="pipe-flow-dashes" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="2" />
+          <rect x="85" y="205" width="11" height="30" rx="4" fill="#23344a" stroke="#475f7d" strokeWidth="1" />
           {enterT < 1 && (
-            <g transform={`translate(${packetInX} 220)`}>
-              <rect x="-12" y="-7" width="24" height="14" rx="7" fill={scenes[step - 1].accent} />
-              <circle r="3.5" fill="#fff" />
+            <g transform={`translate(${packetInX} 220)`} filter="url(#softGlow)">
+              <rect x="-11" y="-5.5" width="22" height="11" rx="5.5" fill={scenes[step - 1].accent} />
+              <circle r="3" fill="#ffffff" />
             </g>
           )}
         </g>
       )}
 
-      {/* Right Outgoing Pipe */}
+      {/* Right Cylindrical Outgoing Conduit */}
       {hasOut && (
         <g>
-          <path d="M866 220H960" className="stage-pipe-shell" strokeWidth="18" />
-          <path d="M866 220H960" stroke={accent} strokeOpacity={exitT > 0 ? 0.85 : 0.35} strokeWidth="6" />
-          <path
-            d="M872 220H956"
+          <rect x="866" y="212" width="94" height="16" fill="url(#pipeShellGrad)" />
+          <line x1="866" y1="220" x2="960" y2="220" stroke={accent} strokeOpacity={exitT > 0 ? 0.85 : 0.35} strokeWidth="4.5" />
+          <line
+            x1="872"
+            y1="220"
+            x2="956"
+            y2="220"
             className="pipe-flow-dashes"
-            stroke="#fff"
-            strokeOpacity={exitT > 0 ? 0.9 : 0.35}
-            strokeWidth="2.5"
+            stroke="#ffffff"
+            strokeOpacity={exitT > 0 ? 0.9 : 0.32}
+            strokeWidth="2"
           />
-          <rect x="862" y="204" width="12" height="32" rx="4" className="stage-flange" />
+          <rect x="864" y="205" width="11" height="30" rx="4" fill="#23344a" stroke="#475f7d" strokeWidth="1" />
           {exitT > 0 && (
-            <g transform={`translate(${packetOutX} 220)`}>
-              <rect x="-12" y="-7" width="24" height="14" rx="7" fill={accent} />
-              <circle r="3.5" fill="#fff" />
+            <g transform={`translate(${packetOutX} 220)`} filter="url(#softGlow)">
+              <rect x="-11" y="-5.5" width="22" height="11" rx="5.5" fill={accent} />
+              <circle r="3" fill="#ffffff" />
             </g>
           )}
-          <g transform="translate(902 186)">
-            <rect x="-58" y="-12" width="116" height="22" rx="11" className="stage-pipe-pill" />
+          <g transform="translate(904 185)">
+            <rect x="-56" y="-11" width="112" height="21" rx="10.5" fill="#0d1726" stroke="#ffffff" strokeOpacity="0.16" />
             <text y="3" textAnchor="middle" className="stage-pipe-tag" fill={accent}>
               {scenes[step].pipeOut} →
             </text>
@@ -243,112 +276,102 @@ function ScenePdfSplit({ p }: { p: number }) {
 
   return (
     <g>
-      {/* Left: Open Lab Manual Page */}
-      <g transform={`translate(114 ${52 + (1 - openT) * 14})`}>
-        <rect x="-7" y="7" width="206" height="330" rx="12" fill="#2a3d52" opacity={0.45 + 0.55 * openT} />
-        <rect x="0" y="0" width="206" height="330" rx="10" fill={PAPER} />
+      {/* Left: Tactile Lab Manual Page */}
+      <g transform={`translate(116 ${52 + (1 - openT) * 14})`} filter="url(#paperShadow)">
+        <rect x="-6" y="7" width="204" height="330" rx="12" fill="#223246" opacity={0.45 + 0.55 * openT} />
+        <rect x="0" y="0" width="204" height="330" rx="11" fill={PAPER} />
         <text x="16" y="28" fill={INK} className="svg-doc-title">Diode characteristics</text>
-        <text x="174" y="28" fill="#5e7286" fontSize="11" fontWeight="700">p. 1</text>
+        <text x="174" y="28" fill="#64748b" fontSize="11" fontWeight="650">p. 1</text>
 
         {/* 1. PDF Text region */}
-        <rect x="14" y="40" width="178" height="46" rx="6" fill={GOLD} fillOpacity="0.2" stroke={GOLD} strokeWidth="1.5" />
-        <path d="M24 56h136M24 70h102" stroke="#607387" strokeWidth="5" strokeLinecap="round" />
+        <rect x="14" y="42" width="176" height="44" rx="7" fill={GOLD} fillOpacity="0.16" stroke={GOLD} strokeOpacity="0.65" strokeWidth="1.2" />
+        <path d="M24 58h134M24 72h100" stroke="#64748b" strokeWidth="4.5" strokeLinecap="round" />
 
         {/* 2. Circuit diagram region */}
-        <rect x="14" y="96" width="178" height="136" rx="8" fill="#e6faf4" stroke={MINT} strokeWidth="2" />
+        <rect x="14" y="96" width="176" height="136" rx="8" fill="#eefcf8" stroke={MINT} strokeOpacity="0.8" strokeWidth="1.4" />
         <g transform="translate(20 102) scale(0.25)">
           <Schematic print />
         </g>
-        <text x="103" y="222" textAnchor="middle" fill={INK} fontSize="11" fontWeight="750">
+        <text x="102" y="222" textAnchor="middle" fill={INK} fontSize="10.5" fontWeight="700">
           Circuit diagram
         </text>
 
         {/* 3. Graph image region */}
-        <rect x="14" y="242" width="178" height="72" rx="6" fill="#edf1f7" stroke="#98aabd" strokeWidth="1.4" />
-        <path d="M36 254v48h134 M42 296q78 0 112 -38" stroke="#425970" strokeWidth="2.2" fill="none" />
+        <rect x="14" y="242" width="176" height="72" rx="7" fill="#eef2f7" stroke="#94a3b8" strokeOpacity="0.5" strokeWidth="1.2" />
+        <path d="M36 254v48h132 M42 296q78 0 110 -38" stroke="#475569" strokeWidth="2.2" fill="none" />
       </g>
 
-      {/* Trunk into Flowchart Split Node */}
-      <path d="M320 220H366" stroke="#7c96b0" strokeWidth="3.5" />
-      <g transform={`translate(408 220) scale(${0.85 + 0.15 * openT})`}>
-        <polygon points="0,-30 42,0 0,30 -42,0" className="flow-diamond" />
-        <text y="-2" textAnchor="middle" className="flow-diamond-text">SPLIT</text>
-        <text y="11" textAnchor="middle" className="flow-diamond-sub">PDF</text>
+      {/* Trunk into Flowchart Split Diamond */}
+      <path d="M320 220H366" stroke="#64748b" strokeWidth="3" />
+      <g transform={`translate(408 220) scale(${0.86 + 0.14 * openT})`} filter="url(#paperShadow)">
+        <polygon points="0,-29 42,0 0,29 -42,0" fill="url(#cardSurfaceGrad)" stroke={MINT} strokeWidth="1.6" />
+        <text y="-2" textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="750" letterSpacing="0.8">SPLIT</text>
+        <text y="11" textAnchor="middle" fill={MINT} fontSize="9.5" fontWeight="650">PDF</text>
       </g>
 
       {/* Branch 1 (TOP): PDF Text -> Up to Context Pipe */}
       <path
-        d="M408 190 V88 Q408 74 424 74 H536"
+        d="M408 191 V88 Q408 74 424 74 H536"
         fill="none"
         stroke={GOLD}
-        strokeWidth="3.5"
+        strokeOpacity="0.85"
+        strokeWidth="2.8"
         pathLength="1"
         strokeDasharray="1"
         strokeDashoffset={1 - splitT}
       />
-      <g transform={`translate(540 ${34 + (1 - cardT) * 8})`} opacity={0.15 + 0.85 * cardT}>
-        <rect width="294" height="78" rx="12" className="flow-card flow-card-amber" />
-        <rect x="14" y="16" width="54" height="46" rx="8" fill="#231f16" stroke={GOLD} strokeOpacity="0.6" />
-        <path d="M24 30h34M24 41h28M24 52h20" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
+      <g transform={`translate(540 ${34 + (1 - cardT) * 8})`} opacity={0.18 + 0.82 * cardT} filter="url(#paperShadow)">
+        <rect width="294" height="78" rx="13" fill="url(#cardSurfaceGrad)" stroke="#ffffff" strokeOpacity="0.1" />
+        <rect x="0" y="14" width="3.5" height="50" rx="1.75" fill={GOLD} />
+        <rect x="16" y="16" width="52" height="46" rx="9" fill="#1e1b16" stroke={GOLD} strokeOpacity="0.4" />
+        <path d="M26 30h32M26 41h26M26 52h18" stroke={GOLD} strokeWidth="2.6" strokeLinecap="round" />
         <text x="82" y="30" fill={GOLD} className="flow-card-kicker">1 · PDF TEXT</text>
         <text x="82" y="51" className="flow-card-title">Aim &amp; Instructions</text>
-        <text x="82" y="67" className="flow-card-sub">Sent via Context Pipe ↗</text>
-        <path d="M147 0V-20" stroke={GOLD} strokeWidth="5" />
-        <polygon points="147,-27 141,-16 153,-16" fill={GOLD} />
+        <text x="82" y="67" className="flow-card-sub">Routed to Context Pipe ↗</text>
+        <path d="M147 0V-20" stroke={GOLD} strokeWidth="3.5" />
+        <polygon points="147,-26 141,-16 153,-16" fill={GOLD} />
       </g>
 
-      {/* Branch 2 (CENTER): Circuit Images -> Circuit sits inside card & feeds directly into pipeline */}
+      {/* Branch 2 (CENTER): Circuit Images -> White paper circuit directly inside card */}
       <path
         d="M450 220 H540"
         fill="none"
         stroke={MINT}
-        strokeWidth="4.5"
+        strokeWidth="3.6"
         pathLength="1"
         strokeDasharray="1"
         strokeDashoffset={1 - splitT}
       />
-      <g transform={`translate(540 ${146 + (1 - cardT) * 6})`} opacity={0.15 + 0.85 * cardT}>
-        <rect width="294" height="148" rx="14" className="flow-card flow-card-mint" strokeWidth="2.2" />
+      <g transform={`translate(540 ${146 + (1 - cardT) * 6})`} opacity={0.18 + 0.82 * cardT} filter="url(#paperShadow)">
+        <rect width="294" height="148" rx="14" fill="url(#cardSurfaceGrad)" stroke={MINT} strokeOpacity="0.42" strokeWidth="1.4" />
         <text x="16" y="24" fill={MINT} className="flow-card-kicker">2 · CIRCUIT IMAGES → NEXT PIPELINE</text>
-        {/* Circuit diagram directly inside the card on white paper */}
-        <rect x="14" y="34" width="266" height="98" rx="10" fill="#ffffff" stroke={MINT} strokeWidth="1.6" />
+        <rect x="14" y="34" width="266" height="98" rx="10" fill="#ffffff" />
         <g transform="translate(56 36) scale(0.29)">
-          <Schematic print inkColor="#11263a" />
+          <Schematic print inkColor="#0f172a" />
         </g>
       </g>
 
-      {/* Direct Pipe Join from Circuit Images Card to Outgoing Pipeline Port */}
-      <path d="M834 220H866" stroke="#1b3145" strokeWidth="14" />
-      <path
-        d="M834 220H866"
-        stroke={MINT}
-        strokeWidth="6"
-        opacity={0.25 + 0.75 * pipeJoinT}
-      />
+      {/* Direct Pipe Join from Circuit Images Card to Outgoing Conduit */}
+      <rect x="834" y="213" width="32" height="14" fill="url(#pipeShellGrad)" />
+      <line x1="834" y1="220" x2="866" y2="220" stroke={MINT} strokeWidth="4.5" opacity={0.25 + 0.75 * pipeJoinT} />
       {pipeJoinT > 0.05 && (
-        <path
-          d="M834 220H866"
-          className="pipe-flow-dashes"
-          stroke="#ffffff"
-          strokeWidth="2.5"
-          strokeOpacity={pipeJoinT}
-        />
+        <line x1="834" y1="220" x2="866" y2="220" className="pipe-flow-dashes" stroke="#ffffff" strokeWidth="2" strokeOpacity={pipeJoinT} />
       )}
 
       {/* Branch 3 (BOTTOM): Graph Images -> Kept Separate */}
       <path
-        d="M408 250 V352 Q408 366 424 366 H536"
+        d="M408 249 V352 Q408 366 424 366 H536"
         fill="none"
-        stroke="#7b93ab"
-        strokeWidth="3.2"
-        strokeDasharray="6 4"
+        stroke="#64748b"
+        strokeWidth="2.4"
+        strokeDasharray="5 4"
         opacity={ramp(splitT, 0.15, 0.55)}
       />
-      <g transform={`translate(540 ${324 + (1 - cardT) * 8})`} opacity={0.15 + 0.85 * cardT}>
-        <rect width="294" height="78" rx="12" className="flow-card flow-card-muted" />
-        <rect x="14" y="16" width="54" height="46" rx="8" fill="#101f2e" stroke="#627d96" />
-        <path d="M23 24v30h36 M26 50q20 0 29 -22" stroke="#9bb2c9" strokeWidth="2.2" fill="none" />
-        <text x="82" y="30" fill="#a8bed4" className="flow-card-kicker">3 · GRAPH IMAGES</text>
+      <g transform={`translate(540 ${324 + (1 - cardT) * 8})`} opacity={0.18 + 0.82 * cardT} filter="url(#paperShadow)">
+        <rect width="294" height="78" rx="13" fill="url(#cardSurfaceGrad)" stroke="#ffffff" strokeOpacity="0.08" />
+        <rect x="16" y="16" width="52" height="46" rx="9" fill="#0f172a" stroke="#64748b" strokeOpacity="0.45" />
+        <path d="M25 24v30h34 M28 50q18 0 27 -22" stroke="#94a3b8" strokeWidth="2.2" fill="none" />
+        <text x="82" y="30" fill="#94a3b8" className="flow-card-kicker">3 · GRAPH IMAGES</text>
         <text x="82" y="51" className="flow-card-title">Printed Graphs</text>
         <text x="82" y="67" className="flow-card-sub">Kept separate for comparison</text>
       </g>
@@ -368,14 +391,13 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
   const deskewT = smooth(ramp(t, 0.75, 0.94))
 
   const tilt = -6.2 * (1 - deskewT)
-  // Smoothly shift aged cream paper (#e5decb) -> light gray (#e4e7eb) -> crisp white (#ffffff)
   const paperColor =
     contrastT > 0.1
-      ? `rgb(${Math.round(228 + 27 * contrastT)}, ${Math.round(231 + 24 * contrastT)}, ${Math.round(235 + 20 * contrastT)})`
-      : `rgb(${Math.round(229 - 1 * grayT)}, ${Math.round(222 + 9 * grayT)}, ${Math.round(203 + 32 * grayT)})`
+      ? `rgb(${Math.round(230 + 25 * contrastT)}, ${Math.round(232 + 23 * contrastT)}, ${Math.round(236 + 19 * contrastT)})`
+      : `rgb(${Math.round(232 - 2 * grayT)}, ${Math.round(224 + 8 * grayT)}, ${Math.round(206 + 30 * grayT)})`
   const inkOpacity = 0.36 + 0.64 * contrastT
-  const inkColor = contrastT > 0.45 ? '#071522' : '#4a5a6a'
-  const speckOpacity = (0.52 + 0.38 * contrastT) * (1 - denoiseGone)
+  const inkColor = contrastT > 0.45 ? '#0f172a' : '#475569'
+  const speckOpacity = (0.5 + 0.38 * contrastT) * (1 - denoiseGone)
 
   const subStages = ['1. Grayscale', '2. Contrast', '3. Denoise', '4. Deskew']
   const subX = [212, 390, 568, 746]
@@ -385,29 +407,21 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
     '3/4 · connectedComponentsWithStats removes isolated specks',
     deskewT > 0.85
       ? '4/4 · HoughLinesP + warpAffine → 0.0° clean paper circuit'
-      : '4/4 · Measuring Hough line angle (-6.2°) & rotating level…'
+      : '4/4 · Measuring Hough angle (-6.2°) & rotating level…'
   ]
 
   return (
     <g>
-      {/* Top 4-Step Preprocessing Mini-Pipeline */}
+      {/* Top 4-Step Preprocessing Sub-Conduit */}
       {subX.slice(0, -1).map((x1, i) => {
         const x2 = subX[i + 1]
         const done = i < subStep
         return (
           <g key={i}>
-            <line x1={x1} y1="48" x2={x2} y2="48" stroke="#1b3248" strokeWidth="7" strokeLinecap="round" />
-            <line
-              x1={x1}
-              y1="48"
-              x2={x2}
-              y2="48"
-              stroke={MINT}
-              strokeOpacity={done ? 0.9 : 0.18}
-              strokeWidth="2.8"
-            />
+            <line x1={x1} y1="48" x2={x2} y2="48" stroke="#1e293b" strokeWidth="5" strokeLinecap="round" />
+            <line x1={x1} y1="48" x2={x2} y2="48" stroke={MINT} strokeOpacity={done ? 0.85 : 0.16} strokeWidth="2.2" />
             {done && (
-              <line x1={x1 + 12} y1="48" x2={x2 - 12} y2="48" className="pipe-flow-dashes" stroke="#fff" strokeWidth="1.8" />
+              <line x1={x1 + 12} y1="48" x2={x2 - 12} y2="48" className="pipe-flow-dashes" stroke="#fff" strokeWidth="1.5" />
             )}
           </g>
         )
@@ -424,16 +438,17 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
               width="120"
               height="30"
               rx="15"
-              fill={active ? MINT : done ? '#113a35' : '#0d1f30'}
-              stroke={active || done ? MINT : '#365069'}
-              strokeWidth="1.6"
+              fill={active ? MINT : done ? '#0f2f30' : '#131d2f'}
+              stroke={active || done ? MINT : '#334155'}
+              strokeOpacity={active || done ? 0.8 : 0.6}
+              strokeWidth="1.2"
             />
             <text
               y="4"
               textAnchor="middle"
-              fill={active ? '#071b22' : done ? MINT : '#9db4ca'}
+              fill={active ? '#06151c' : done ? MINT : '#94a3b8'}
               fontSize="11.5"
-              fontWeight="800"
+              fontWeight="750"
             >
               {done ? `✓ ${label.slice(3)}` : label}
             </text>
@@ -441,8 +456,8 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
         )
       })}
 
-      {/* Center Paper Circuit Sheet Undergoing All 4 Steps */}
-      <g transform={`translate(480 242) rotate(${tilt}) translate(-480 -242)`}>
+      {/* Center Paper Sheet Undergoing All 4 Steps */}
+      <g transform={`translate(480 242) rotate(${tilt}) translate(-480 -242)`} filter="url(#paperShadow)">
         <rect
           x="198"
           y="96"
@@ -450,22 +465,22 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
           height="284"
           rx="14"
           fill={paperColor}
-          stroke={deskewT > 0.85 ? MINT : '#8fa5b8'}
-          strokeWidth={deskewT > 0.85 ? 2.6 : 1.5}
+          stroke={deskewT > 0.85 ? MINT : '#94a3b8'}
+          strokeOpacity={deskewT > 0.85 ? 0.6 : 0.35}
+          strokeWidth="1.8"
         />
 
         <g transform="translate(226 110) scale(0.79)" opacity={inkOpacity}>
-          <Schematic print inkColor={inkColor} wireWidth={3.8 + 0.9 * contrastT} showGround />
+          <Schematic print inkColor={inkColor} wireWidth={3.8 + 0.8 * contrastT} showGround />
         </g>
 
-        {/* Dust Speckles (brighten during contrast, ping during denoise, vanish after) */}
         {speckOpacity > 0.02 &&
           Array.from({ length: 72 }, (_, i) => {
             const sx = 214 + ((i * 97) % 532)
             const sy = 110 + ((i * 61) % 256)
             return (
               <g key={i}>
-                <circle cx={sx} cy={sy} r={1.4 + (i % 3) * 0.55} fill="#253545" opacity={speckOpacity} />
+                <circle cx={sx} cy={sy} r={1.4 + (i % 3) * 0.55} fill="#334155" opacity={speckOpacity} />
                 {denoisePing > 0 && denoiseGone < 0.7 && i % 5 === 0 && (
                   <circle cx={sx} cy={sy} r={5.5} fill="none" stroke={ROSE} strokeWidth="1.2" opacity={denoisePing * (1 - denoiseGone)} />
                 )}
@@ -473,14 +488,13 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
             )
           })}
 
-        {/* Hough Line Angle Guides during Deskew */}
         {subStep === 3 && deskewT < 0.92 && (
           <g opacity={1 - ramp(deskewT, 0.7, 0.92)}>
-            <line x1="230" y1="178" x2="730" y2="178" stroke={SKY} strokeWidth="1.6" strokeDasharray="6 4" />
-            <line x1="230" y1="343" x2="730" y2="343" stroke={SKY} strokeWidth="1.6" strokeDasharray="6 4" />
-            <rect x="615" y="108" width="132" height="24" rx="12" fill="#0d2236" stroke={SKY} />
-            <text x="681" y="124" textAnchor="middle" fill={SKY} fontSize="11" fontWeight="800">
-              ANGLE: {tilt.toFixed(1)}°
+            <line x1="230" y1="178" x2="730" y2="178" stroke={SKY} strokeWidth="1.5" strokeDasharray="6 4" />
+            <line x1="230" y1="343" x2="730" y2="343" stroke={SKY} strokeWidth="1.5" strokeDasharray="6 4" />
+            <rect x="615" y="108" width="132" height="24" rx="12" fill="#0f172a" stroke={SKY} strokeOpacity="0.65" />
+            <text x="681" y="124" textAnchor="middle" fill={SKY} fontSize="11" fontWeight="750">
+              Angle: {tilt.toFixed(1)}°
             </text>
           </g>
         )}
@@ -488,8 +502,8 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
 
       {/* Bottom Telemetry Bar */}
       <g transform="translate(480 404)">
-        <rect x="-248" y="-14" width="496" height="26" rx="13" className="stage-hud-pill" />
-        <text y="3" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="750">
+        <rect x="-248" y="-14" width="496" height="26" rx="13" fill="#0e1624" stroke="#ffffff" strokeOpacity="0.12" />
+        <text y="3" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="650">
           {statusTexts[subStep]}
         </text>
       </g>
@@ -504,7 +518,6 @@ function SceneOcr({ p }: { p: number }) {
   const scaleT = smooth(ramp(p, 0.42, 0.64))
   const maskT = smooth(ramp(p, 0.72, 0.94))
 
-  // Exact bounding boxes mapped to <g transform="translate(120 84) scale(0.68)">
   const regions = [
     { x: 146, y: 167, w: 36, h: 23, raw: 'V1', title: 'Source ID', decoded: 'Voltage V1', color: '#d97706' },
     { x: 144, y: 225, w: 40, h: 23, raw: '5 V', title: 'Supply Value', decoded: 'Bias = 5.0 V', color: '#0284c7' },
@@ -523,33 +536,22 @@ function SceneOcr({ p }: { p: number }) {
 
   return (
     <g>
-      {/* Left: Clean White Paper from Stage 2 (labels stay visible for YOLO26m!) */}
-      <rect x="108" y="64" width="440" height="312" rx="14" fill="#ffffff" stroke={GOLD} strokeWidth="2" />
+      <rect x="108" y="64" width="440" height="312" rx="14" fill="#ffffff" filter="url(#paperShadow)" />
 
       <g transform="translate(120 84) scale(0.68)">
-        <Schematic print inkColor="#071522" wireWidth={4.4} showGround />
+        <Schematic print inkColor="#0f172a" wireWidth={4.4} showGround />
       </g>
 
-      {/* Brief simultaneous CRAFT full-frame heatmap flash */}
       {p < 0.3 && (
-        <rect
-          x="114"
-          y="70"
-          width="428"
-          height="300"
-          rx="10"
-          fill={GOLD}
-          fillOpacity={0.14 * Math.sin(pulseT * Math.PI)}
-        />
+        <rect x="114" y="70" width="428" height="300" rx="10" fill={GOLD} fillOpacity={0.12 * Math.sin(pulseT * Math.PI)} />
       )}
 
-      {/* All 4 tightly-fitted text bounding boxes snap simultaneously in one pass */}
       {regions.map(rg => {
         const t = easeOutBack(ramp(p, 0.08, 0.24))
         if (t <= 0.02) return null
         const cx = rg.x + rg.w / 2
         const cy = rg.y + rg.h / 2
-        const s = 1.15 - 0.15 * t
+        const s = 1.14 - 0.14 * t
         return (
           <g key={rg.title} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`} opacity={Math.min(1, t * 1.4)}>
             <rect
@@ -560,46 +562,46 @@ function SceneOcr({ p }: { p: number }) {
               height={rg.h}
               rx="4"
               fill={rg.color}
-              fillOpacity="0.16"
+              fillOpacity="0.15"
               stroke={rg.color}
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeDasharray={maskT > 0.35 ? '3 2' : undefined}
             />
           </g>
         )
       })}
 
-      {/* Right Panel: 4 Parallel OCR Decoder Tiles */}
+      {/* Right Panel: 4 Parallel OCR Decoder Cards */}
       <g transform="translate(566 44)">
-        <text x="0" y="14" fill={GOLD} fontSize="11" fontWeight="800" letterSpacing="0.9">
+        <text x="0" y="14" fill={GOLD} fontSize="11" fontWeight="750" letterSpacing="0.9">
           CRAFT + PARSEQ · SINGLE-PASS OCR
         </text>
         {regions.map((rg, i) => {
           const cardT = smooth(ramp(decodeT, 0, 0.6))
           return (
-            <g key={rg.title} transform={`translate(${(1 - cardT) * 14} ${28 + i * 74})`} opacity={0.3 + cardT * 0.7}>
-              <rect width="280" height="62" rx="11" className="flow-card" stroke={rg.color} strokeOpacity="0.6" />
-              <rect x="10" y="12" width="68" height="38" rx="8" fill="#091521" stroke={rg.color} strokeOpacity="0.7" />
-              <text x="44" y="36" textAnchor="middle" fill={GOLD} fontFamily="monospace" fontSize="14.5" fontWeight="800">
+            <g key={rg.title} transform={`translate(${(1 - cardT) * 12} ${28 + i * 74})`} opacity={0.3 + cardT * 0.7} filter="url(#paperShadow)">
+              <rect width="280" height="62" rx="12" fill="url(#cardSurfaceGrad)" stroke="#ffffff" strokeOpacity="0.1" />
+              <rect x="0" y="12" width="3" height="38" rx="1.5" fill={rg.color} />
+              <rect x="12" y="12" width="68" height="38" rx="8" fill="#0b1220" stroke={rg.color} strokeOpacity="0.45" />
+              <text x="46" y="36" textAnchor="middle" fill={GOLD} fontFamily="monospace" fontSize="14" fontWeight="750">
                 {rg.raw}
               </text>
-              <path d="M86 31h18" stroke={MINT} strokeWidth="2.4" />
-              <polygon points="110,31 101,26 101,36" fill={MINT} />
-              <text x="118" y="26" fill={MINT} fontSize="10" fontWeight="800">
+              <path d="M88 31h16" stroke={MINT} strokeWidth="2" />
+              <polygon points="109,31 101,27 101,35" fill={MINT} />
+              <text x="118" y="26" fill={MINT} fontSize="10" fontWeight="750">
                 {rg.title.toUpperCase()}
               </text>
-              <text x="118" y="45" className="flow-card-title" fontSize="14">
+              <text x="118" y="45" className="flow-card-title" fontSize="13.5">
                 {rg.decoded}
               </text>
             </g>
           )
         })}
 
-        {/* Text Mask Output Pill */}
-        <g transform="translate(0 326)" opacity={0.35 + maskT * 0.65}>
-          <rect width="280" height="34" rx="10" fill={maskT > 0.5 ? '#0d312c' : '#102030'} stroke={MINT} strokeWidth="1.6" />
-          <text x="140" y="21" textAnchor="middle" fill={MINT} fontSize="11" fontWeight="800">
-            {maskT > 0.5 ? 'TEXT MASK SAVED ✓ (Used in Wire Trace)' : 'Preparing text mask for Wire Trace…'}
+        <g transform="translate(0 326)" opacity={0.4 + maskT * 0.6}>
+          <rect width="280" height="34" rx="10" fill={maskT > 0.5 ? '#0d2b2b' : '#101929'} stroke={MINT} strokeOpacity={maskT > 0.5 ? 0.65 : 0.22} />
+          <text x="140" y="21" textAnchor="middle" fill={MINT} fontSize="11" fontWeight="700">
+            {maskT > 0.5 ? 'Text mask saved ✓ (Used in Wire Trace)' : 'Preparing text mask for Wire Trace…'}
           </text>
         </g>
       </g>
@@ -611,7 +613,6 @@ function SceneOcr({ p }: { p: number }) {
 function SceneYolo({ p }: { p: number }) {
   const pulseT = smooth(ramp(p, 0.04, 0.24))
   const boxT = easeOutBack(ramp(p, 0.1, 0.26))
-  // Exact bounding boxes mapped to <g transform="translate(154 78) scale(0.74)">
   const boxes: readonly {
     x: number
     y: number
@@ -633,32 +634,21 @@ function SceneYolo({ p }: { p: number }) {
 
   return (
     <g>
-      {/* Left: Clean Paper Sheet WITH Text Labels still visible */}
-      <rect x="108" y="60" width="504" height="318" rx="14" fill="#ffffff" stroke={SKY} strokeWidth="2" />
+      <rect x="108" y="60" width="504" height="318" rx="14" fill="#ffffff" filter="url(#paperShadow)" />
 
       <g transform="translate(154 78) scale(0.74)">
-        <Schematic print inkColor="#071522" wireWidth={4.4} showGround />
+        <Schematic print inkColor="#0f172a" wireWidth={4.4} showGround />
       </g>
 
-      {/* Brief single-shot YOLO grid flash across whole image */}
       {p < 0.28 && (
-        <rect
-          x="114"
-          y="66"
-          width="492"
-          height="306"
-          rx="10"
-          fill={SKY}
-          fillOpacity={0.14 * Math.sin(pulseT * Math.PI)}
-        />
+        <rect x="114" y="66" width="492" height="306" rx="10" fill={SKY} fillOpacity={0.12 * Math.sin(pulseT * Math.PI)} />
       )}
 
-      {/* All 4 Bounding Boxes Lock Simultaneously in One Pass */}
       {boxT > 0.02 &&
         boxes.map(b => {
           const cx = b.x + b.w / 2
           const cy = b.y + b.h / 2
-          const s = 1.16 - 0.16 * boxT
+          const s = 1.14 - 0.14 * boxT
           return (
             <g key={b.label} opacity={Math.min(1, boxT * 1.4)}>
               <g transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
@@ -670,20 +660,20 @@ function SceneYolo({ p }: { p: number }) {
                   height={b.h}
                   rx="5"
                   stroke={b.color}
-                  strokeWidth="2.4"
+                  strokeWidth="2"
                   fill={b.color}
-                  fillOpacity="0.14"
+                  fillOpacity="0.12"
                 />
                 <path
                   d={`M${b.x} ${b.y + 8}V${b.y}h8 M${b.x + b.w - 8} ${b.y}h8v8 M${b.x} ${b.y + b.h - 8}v8h8 M${b.x + b.w - 8} ${b.y + b.h}h8v-8`}
                   stroke="#0f172a"
-                  strokeWidth="2"
+                  strokeWidth="1.8"
                   fill="none"
                 />
               </g>
               <g transform={`translate(${b.tagX} ${b.tagY})`}>
-                <rect x="-44" y="-11" width="88" height="22" rx="11" fill="#0d1e2e" stroke={b.color} strokeWidth="1.6" />
-                <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="750">
+                <rect x="-44" y="-11" width="88" height="22" rx="11" fill="#0f172a" stroke={b.color} strokeWidth="1.4" />
+                <text y="3.5" textAnchor="middle" fill="#f8fafc" fontSize="10.5" fontWeight="700">
                   {b.label}
                 </text>
               </g>
@@ -691,25 +681,24 @@ function SceneYolo({ p }: { p: number }) {
           )
         })}
 
-      {/* Right Crop Tray: All 4 Cropped Components Sent to OrientationNet */}
+      {/* Right Crop Tray */}
       <g transform="translate(626 44)">
-        <text x="0" y="14" fill={SKY} fontSize="11" fontWeight="800" letterSpacing="1">
+        <text x="0" y="14" fill={SKY} fontSize="11" fontWeight="750" letterSpacing="0.9">
           CROPPED FOR ORIENTATION ({foundCount}/4)
         </text>
         {boxes.map((b, i) => {
           const cropT = smooth(ramp(p, 0.28 + i * 0.06, 0.44 + i * 0.06))
           return (
-            <g key={b.cls} transform={`translate(${(1 - cropT) * 16} ${28 + i * 74})`} opacity={0.2 + 0.8 * cropT}>
-              <rect width="222" height="62" rx="11" className="flow-card" stroke={b.color} strokeOpacity="0.65" />
-              {/* Mini white paper crop thumbnail */}
-              <rect x="10" y="9" width="52" height="44" rx="7" fill="#ffffff" stroke={b.color} strokeWidth="1.5" />
-              <g stroke="#0f172a" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <g key={b.cls} transform={`translate(${(1 - cropT) * 14} ${28 + i * 74})`} opacity={0.22 + 0.78 * cropT} filter="url(#paperShadow)">
+              <rect width="222" height="62" rx="12" fill="url(#cardSurfaceGrad)" stroke="#ffffff" strokeOpacity="0.1" />
+              <rect x="10" y="9" width="52" height="44" rx="8" fill="#ffffff" stroke={b.color} strokeOpacity="0.65" strokeWidth="1.4" />
+              <g stroke="#0f172a" strokeWidth="2.3" fill="none" strokeLinecap="round" strokeLinejoin="round">
                 {b.sym === 'bat' && <path d="M21 25h30 M26 37h20 M36 15v10 M36 37v10" />}
                 {b.sym === 'res' && <path d="M16 31h6l3 -8 6 16 6 -16 6 16 3 -8h6" />}
                 {b.sym === 'gnd' && <path d="M36 17v11 M23 28h26 M27 34h18 M31 40h10" />}
                 {b.sym === 'dio' && <path d="M36 14v8 M25 22h22l-11 16z M24 38h24 M36 38v10" />}
               </g>
-              <text x="72" y="27" fill={b.color} fontSize="10.5" fontWeight="800">
+              <text x="72" y="27" fill={b.color} fontSize="9.5" fontWeight="750">
                 CROP {i + 1} · {b.cls.toUpperCase()}
               </text>
               <text x="72" y="45" className="flow-card-title" fontSize="12.5">
@@ -719,9 +708,9 @@ function SceneYolo({ p }: { p: number }) {
           )
         })}
 
-        <g transform="translate(0 326)" opacity={0.4 + 0.6 * ramp(p, 0.45, 0.72)}>
-          <rect width="222" height="34" rx="10" fill="#0d2236" stroke={SKY} strokeWidth="1.5" />
-          <text x="111" y="21" textAnchor="middle" fill={SKY} fontSize="10.5" fontWeight="800">
+        <g transform="translate(0 326)" opacity={0.45 + 0.55 * ramp(p, 0.45, 0.72)}>
+          <rect width="222" height="34" rx="10" fill="#101a2a" stroke={SKY} strokeOpacity="0.35" />
+          <text x="111" y="21" textAnchor="middle" fill={SKY} fontSize="10.5" fontWeight="700">
             YOLO26m · Single pass · 93.96% mAP50
           </text>
         </g>
@@ -730,7 +719,7 @@ function SceneYolo({ p }: { p: number }) {
   )
 }
 
-/* Stage 5: OrientationNet V3 Classifies All 4 Crops Clearly (No Unnecessary Spinning Wheel) */
+/* Stage 5: Premium 2x2 Frosted Glass Grid of All 4 Crops */
 function ScenePolarity({ p }: { p: number }) {
   const pulseT = ramp(p, 0.35, 0.96)
   const crops = [
@@ -741,7 +730,7 @@ function ScenePolarity({ p }: { p: number }) {
       state: 'direction: up',
       pins: 'Pin a (+) top · Pin b (−) bottom',
       sub: '4 directions · battery_plates → voltage',
-      color: '#d97706',
+      color: GOLD,
       sym: 'bat',
       at: 0.08
     },
@@ -752,7 +741,7 @@ function ScenePolarity({ p }: { p: number }) {
       state: 'axis: horizontal',
       pins: 'Pins a ↔ b (non-polarized)',
       sub: '2 axes (horizontal / vertical)',
-      color: '#0284c7',
+      color: SKY,
       sym: 'res',
       at: 0.22
     },
@@ -763,7 +752,7 @@ function ScenePolarity({ p }: { p: number }) {
       state: 'direction: down',
       pins: 'Pin a = 0 V reference (top)',
       sub: '4 directions (up / right / down / left)',
-      color: '#0d9488',
+      color: MINT,
       sym: 'gnd',
       at: 0.36
     },
@@ -773,7 +762,7 @@ function ScenePolarity({ p }: { p: number }) {
       name: 'D1 · diode',
       state: 'direction: down',
       pins: 'Anode a (top) → Cathode k (bar)',
-      sub: 'Forward a → k ✓ · Reverse k → a blocked',
+      sub: 'Forward a → k ✓ · Reverse blocked',
       color: ROSE,
       sym: 'dio',
       at: 0.48
@@ -782,7 +771,7 @@ function ScenePolarity({ p }: { p: number }) {
 
   return (
     <g>
-      <text x="114" y="44" fill={ROSE} fontSize="12" fontWeight="800" letterSpacing="1.1">
+      <text x="114" y="44" fill={ROSE} fontSize="11.5" fontWeight="750" letterSpacing="1">
         ORIENTATIONNET V3 · 4 CROPPED COMPONENTS
       </text>
 
@@ -790,78 +779,81 @@ function ScenePolarity({ p }: { p: number }) {
         const done = p >= c.at + 0.14
         const reveal = smooth(ramp(p, c.at, c.at + 0.18))
         return (
-          <g key={c.name} transform={`translate(${c.x} ${c.y})`}>
+          <g key={c.name} transform={`translate(${c.x} ${c.y})`} filter="url(#paperShadow)">
             <rect
               width="356"
               height="156"
-              rx="14"
-              className="flow-card"
-              stroke={done ? c.color : '#2c4257'}
-              strokeWidth={done ? 2 : 1.4}
+              rx="15"
+              fill="url(#cardSurfaceGrad)"
+              stroke={done ? c.color : '#ffffff'}
+              strokeOpacity={done ? 0.45 : 0.1}
+              strokeWidth="1.3"
             />
+            {/* Top specular sheen + sleek side accent pill */}
+            <rect x="0" y="24" width="3.5" height="108" rx="1.75" fill={c.color} opacity={done ? 0.95 : 0.35} />
 
-            {/* White Paper Crop Thumbnail */}
-            <rect x="14" y="15" width="110" height="126" rx="10" fill="#ffffff" stroke={c.color} strokeWidth="1.8" />
-            <g stroke="#0f172a" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {/* Tactile White Paper Crop */}
+            <rect x="16" y="16" width="108" height="124" rx="11" fill="#ffffff" filter="url(#paperShadow)" />
+            <g stroke="#0f172a" strokeWidth="3.1" fill="none" strokeLinecap="round" strokeLinejoin="round">
               {c.sym === 'bat' && (
                 <>
-                  <path d="M69 30v34 M42 64h54 M52 86h34 M69 86v36" />
-                  <text x="76" y="48" fill="#d97706" stroke="none" fontSize="12" fontWeight="800">+ a</text>
-                  <text x="76" y="112" fill="#475569" stroke="none" fontSize="12" fontWeight="800">− b</text>
-                  <text x="26" y="44" fill="#d97706" stroke="none" fontSize="14" fontWeight="900">↑</text>
+                  <path d="M70 30v34 M43 64h54 M53 86h34 M70 86v36" />
+                  <text x="77" y="48" fill="#d97706" stroke="none" fontSize="11.5" fontWeight="800">+ a</text>
+                  <text x="77" y="112" fill="#475569" stroke="none" fontSize="11.5" fontWeight="800">− b</text>
+                  <text x="27" y="44" fill="#d97706" stroke="none" fontSize="13.5" fontWeight="900">↑</text>
                 </>
               )}
               {c.sym === 'res' && (
                 <>
-                  <path d="M24 78h14l6 -16 12 32 12 -32 12 32 6 -16h16" />
-                  <text x="32" y="54" fill="#0284c7" stroke="none" fontSize="12" fontWeight="800">a</text>
-                  <text x="98" y="54" fill="#0284c7" stroke="none" fontSize="12" fontWeight="800">b</text>
-                  <text x="69" y="122" textAnchor="middle" fill="#0284c7" stroke="none" fontSize="13" fontWeight="800">← horiz →</text>
+                  <path d="M25 78h14l6 -16 12 32 12 -32 12 32 6 -16h16" />
+                  <text x="33" y="54" fill="#0284c7" stroke="none" fontSize="12" fontWeight="800">a</text>
+                  <text x="99" y="54" fill="#0284c7" stroke="none" fontSize="12" fontWeight="800">b</text>
+                  <text x="70" y="122" textAnchor="middle" fill="#0284c7" stroke="none" fontSize="12.5" fontWeight="750">← horiz →</text>
                 </>
               )}
               {c.sym === 'gnd' && (
                 <>
-                  <path d="M69 38v28 M39 66h60 M47 80h44 M56 94h26" />
-                  <text x="82" y="48" fill="#0d9488" stroke="none" fontSize="12" fontWeight="800">a (0V)</text>
-                  <text x="69" y="122" textAnchor="middle" fill="#0d9488" stroke="none" fontSize="14" fontWeight="900">↓</text>
+                  <path d="M70 38v28 M40 66h60 M48 80h44 M57 94h26" />
+                  <text x="82" y="48" fill="#0d9488" stroke="none" fontSize="11.5" fontWeight="800">a (0V)</text>
+                  <text x="70" y="122" textAnchor="middle" fill="#0d9488" stroke="none" fontSize="13.5" fontWeight="900">↓</text>
                 </>
               )}
               {c.sym === 'dio' && (
                 <>
-                  <path d="M69 28v24 M45 52h48l-24 40z M43 92h52 M69 92v32" />
-                  <text x="82" y="42" fill="#0d9488" stroke="none" fontSize="12" fontWeight="800">a</text>
-                  <text x="84" y="114" fill="#d97706" stroke="none" fontSize="12" fontWeight="800">k</text>
+                  <path d="M70 28v24 M46 52h48l-24 40z M44 92h52 M70 92v32" />
+                  <text x="83" y="42" fill="#0d9488" stroke="none" fontSize="12" fontWeight="800">a</text>
+                  <text x="85" y="114" fill="#d97706" stroke="none" fontSize="12" fontWeight="800">k</text>
                   {pulseT > 0 && (
-                    <circle cx="69" cy={30 + ((pulseT * 1.4) % 1) * 92} r="5.5" fill={MINT} stroke="#071522" strokeWidth="1.5" />
+                    <circle cx="70" cy={30 + ((pulseT * 1.4) % 1) * 92} r="5.5" fill={MINT} stroke="#071522" strokeWidth="1.5" filter="url(#softGlow)" />
                   )}
                 </>
               )}
             </g>
 
-            {/* Right Column Details inside Card */}
-            <text x="140" y="38" fill="#ffffff" fontSize="15" fontWeight="800">
+            {/* Details */}
+            <text x="142" y="40" fill="#f8fafc" fontSize="15.5" fontWeight="750">
               {c.name}
             </text>
 
             <rect
-              x="140"
-              y="52"
-              width="196"
+              x="142"
+              y="54"
+              width="194"
               height="26"
               rx="13"
-              fill={done ? '#0d312a' : '#132436'}
-              stroke={done ? MINT : '#37506a'}
-              strokeWidth="1.4"
-              opacity={0.4 + 0.6 * reveal}
+              fill={done ? '#0d2d2c' : '#111b2c'}
+              stroke={done ? MINT : '#334155'}
+              strokeOpacity={done ? 0.65 : 0.4}
+              opacity={0.45 + 0.55 * reveal}
             />
-            <text x="238" y="69" textAnchor="middle" fill={done ? MINT : '#9eb5cc'} fontSize="12" fontWeight="800">
+            <text x="239" y="71" textAnchor="middle" fill={done ? MINT : '#94a3b8'} fontSize="11.5" fontWeight="750">
               {done ? `✓ ${c.state}` : 'Classifying crop…'}
             </text>
 
-            <text x="140" y="102" fill="#dce9f6" fontSize="12" fontWeight="700">
+            <text x="142" y="104" fill="#e2e8f0" fontSize="12" fontWeight="650">
               {c.pins}
             </text>
-            <text x="140" y="126" fill="#8fa7bf" fontSize="10.5" fontWeight="650">
+            <text x="142" y="128" fill="#94a3b8" fontSize="10.5" fontWeight="550">
               {c.sub}
             </text>
           </g>
@@ -871,17 +863,24 @@ function ScenePolarity({ p }: { p: number }) {
   )
 }
 
-/* Stage 6: Wire Skeletonization + Flood-Fill Nodes + Crossing Check */
+/* Stage 6: Premium Wire Skeleton + 7-Pin Flood-Fill + Optical Crossing Loupe */
 function SceneWireTrace({ p, joinDot }: { p: number; joinDot?: boolean }) {
   const erodeT = smooth(ramp(p, 0.08, 0.36))
   const floodT = smooth(ramp(p, 0.36, 0.72))
   const joined = joinDot !== undefined ? joinDot : p > 0.76
-  const wireThickness = 15 * (1 - erodeT) + 2
+  const wireThickness = 14 * (1 - erodeT) + 2.2
 
   return (
     <g>
-      {/* Left: Skeletonization + Node Flood Fill */}
-      <g transform="translate(115 60) scale(0.76)">
+      {/* Left: Elevated Topology Substrate Panel */}
+      <g filter="url(#paperShadow)">
+        <rect x="114" y="42" width="440" height="352" rx="16" fill="url(#cardSurfaceGrad)" stroke="#ffffff" strokeOpacity="0.1" />
+        <text x="134" y="68" fill={LILAC} fontSize="11" fontWeight="750" letterSpacing="1">
+          BINARY SKELETON &amp; 7-PIN TOPOLOGY
+        </text>
+      </g>
+
+      <g transform="translate(122 68) scale(0.74)">
         <Schematic
           hideLabels={1}
           hideSymbols={ramp(p, 0.02, 0.14)}
@@ -891,63 +890,90 @@ function SceneWireTrace({ p, joinDot }: { p: number; joinDot?: boolean }) {
           nodeProgress={floodT}
           showGround
         />
-        {/* All 7 Pin Anchors always kept (including Ground G1.a) */}
+        {/* 7 Precision Double-Ring Pin Anchors (including Ground G1.a) */}
         {PINS.map(([x, y], i) => (
-          <circle key={i} className="pin-anchor" cx={x} cy={y} r="6.5" fill={GOLD} stroke="#0b1724" strokeWidth="2.5" />
+          <g key={i}>
+            <circle className="pin-anchor" cx={x} cy={y} r="7" fill={GOLD} stroke="#0b1322" strokeWidth="2.5" />
+            <circle cx={x} cy={y} r="2.2" fill="#0b1322" />
+          </g>
         ))}
+        {/* Subtle Ground Pin Ripple when GND fills */}
+        {floodT > 0.78 && (
+          <circle cx="315" cy="295" r={10 + (floodT - 0.78) * 32} fill="none" stroke={MINT} strokeOpacity={Math.max(0, 1 - (floodT - 0.78) * 4.5)} strokeWidth="2" />
+        )}
       </g>
 
-      {/* Status pill below schematic */}
-      <g transform="translate(335 378)">
-        <rect x="-166" y="-15" width="332" height="30" rx="15" className="stage-hud-pill" />
-        <text y="4" textAnchor="middle" fill={LILAC} fontSize="12" fontWeight="750">
+      {/* Subtle Bottom Status Pill */}
+      <g transform="translate(334 368)">
+        <rect x="-170" y="-14" width="340" height="28" rx="14" fill="#0b1220" stroke="#ffffff" strokeOpacity="0.12" />
+        <text y="4" textAnchor="middle" fill={LILAC} fontSize="11.5" fontWeight="700">
           {floodT < 0.05 ? '1. Erase 4 symbols (keep 7 pins) → 1 px skeleton' : '2. Flood-fill 7 pins → N1, N2, GND (G1.a)'}
         </text>
       </g>
 
-      {/* Right: Interactive Crossing Check Magnifier */}
-      <g transform="translate(570 46)">
-        <rect width="272" height="346" rx="16" className="sub-panel" />
-        <text x="136" y="30" textAnchor="middle" fill={LILAC} fontSize="12" fontWeight="800" letterSpacing="1">
-          3 · CROSSING REVIEW
+      {/* Right: Optical Inspection Loupe for Crossing Check */}
+      <g transform="translate(572 42)" filter="url(#paperShadow)">
+        <rect width="274" height="352" rx="16" fill="url(#cardSurfaceGrad)" stroke="#ffffff" strokeOpacity="0.1" />
+        <text x="137" y="28" textAnchor="middle" fill={LILAC} fontSize="11" fontWeight="750" letterSpacing="1">
+          3 · CROSSING INSPECTION LOUPE
         </text>
-        <g transform="translate(136 176)">
-          <circle r="92" fill="#09131e" stroke={joined ? MINT : GOLD} strokeWidth="2.5" />
-          {/* Vertical Wire */}
-          <path d="M0 -72V72" stroke={MINT} strokeWidth="6" strokeLinecap="round" />
-          {/* Horizontal Wire: bridges with arch if unjoined, straight if joined */}
+        <g transform="translate(137 174)">
+          {/* Outer machined bezel */}
+          <circle r="98" fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="1.5" />
+          <circle r="91" fill="url(#loupeGlass)" stroke={joined ? MINT : GOLD} strokeOpacity="0.75" strokeWidth="2" />
+          {/* Subtle tick marks around optical bezel */}
+          {Array.from({ length: 12 }, (_, idx) => {
+            const ang = (idx * 30 * Math.PI) / 180
+            return (
+              <line
+                key={idx}
+                x1={Math.cos(ang) * 86}
+                y1={Math.sin(ang) * 86}
+                x2={Math.cos(ang) * 90}
+                y2={Math.sin(ang) * 90}
+                stroke="#64748b"
+                strokeWidth="1.4"
+              />
+            )
+          })}
+
+          <path d="M0 -68V68" stroke={MINT} strokeWidth="5" strokeLinecap="round" />
           {joined ? (
-            <path d="M-72 0H72" stroke={MINT} strokeWidth="6" strokeLinecap="round" />
+            <path d="M-68 0H68" stroke={MINT} strokeWidth="5" strokeLinecap="round" />
           ) : (
-            <path d="M-72 0H-18 C-14 -22 14 -22 18 0 H72" stroke={GOLD} strokeWidth="6" fill="none" strokeLinecap="round" />
+            <path d="M-68 0H-18 C-14 -22 14 -22 18 0 H68" stroke={GOLD} strokeWidth="5" fill="none" strokeLinecap="round" />
           )}
 
-          {/* Animated test pulses showing isolation vs merge */}
-          <circle cx={-66 + ((p * 260) % 132)} cy={joined ? 0 : Math.abs(-66 + ((p * 260) % 132)) < 18 ? -16 : 0} r="5.5" fill={joined ? MINT : GOLD} />
-          <circle cx="0" cy={-66 + ((p * 220 + 60) % 132)} r="5.5" fill={MINT} />
+          <circle
+            cx={-62 + ((p * 250) % 124)}
+            cy={joined ? 0 : Math.abs(-62 + ((p * 250) % 124)) < 18 ? -16 : 0}
+            r="5"
+            fill={joined ? MINT : GOLD}
+            filter="url(#softGlow)"
+          />
+          <circle cx="0" cy={-62 + ((p * 210 + 55) % 124)} r="5" fill={MINT} filter="url(#softGlow)" />
 
-          {/* Junction Dot or Dashed Missing Ring */}
           {joined ? (
             <>
-              <circle r="16" fill={MINT} fillOpacity="0.28" />
-              <circle r="10" fill={MINT} stroke="#fff" strokeWidth="2" />
+              <circle r="16" fill={MINT} fillOpacity="0.22" />
+              <circle r="9.5" fill={MINT} stroke="#ffffff" strokeWidth="1.8" filter="url(#softGlow)" />
             </>
           ) : (
-            <circle r="24" fill="none" stroke={GOLD} strokeWidth="2" strokeDasharray="5 4" />
+            <circle r="22" fill="none" stroke={GOLD} strokeOpacity="0.65" strokeWidth="1.6" strokeDasharray="4 4" />
           )}
         </g>
-        <text x="136" y="302" textAnchor="middle" fill={joined ? MINT : GOLD} fontSize="14" fontWeight="800">
+        <text x="137" y="302" textAnchor="middle" fill={joined ? MINT : GOLD} fontSize="13.5" fontWeight="750">
           {joined ? 'Junction Dot → 1 Merged Node' : 'Bridge Hop → 2 Separate Nodes'}
         </text>
-        <text x="136" y="324" textAnchor="middle" fill="#9eb2c7" fontSize="11.5">
-          {joined ? 'Both wires share potential' : 'Signals cross without mixing'}
+        <text x="137" y="324" textAnchor="middle" fill="#94a3b8" fontSize="11.5">
+          {joined ? 'Both conductors share potential' : 'Signals cross cleanly without mixing'}
         </text>
       </g>
     </g>
   )
 }
 
-/* Stage 7: Schematic -> JSON Netlist Tether Assembly */
+/* Stage 7: Schematic -> Sleek macOS-style JSON Netlist Card */
 function SceneNetlist({ p, activeGroup, onHover }: { p: number; activeGroup: 'parts' | 'wires' | 'probe' | null; onHover?: (g: 'parts' | 'wires' | 'probe' | null) => void }) {
   const stepHighlight = activeGroup || (p < 0.34 ? 'parts' : p < 0.7 ? 'wires' : 'probe')
   const partT = smooth(ramp(p, 0.06, 0.28))
@@ -956,99 +982,96 @@ function SceneNetlist({ p, activeGroup, onHover }: { p: number; activeGroup: 'pa
 
   return (
     <g>
-      {/* Left: Compact Colored Schematic */}
       <g transform="translate(106 86) scale(0.62)">
         <Schematic nodes nodeProgress={1} showGround highlight={stepHighlight} />
       </g>
 
-      {/* Curved Data Tether Beams */}
       {stepHighlight === 'parts' && (
-        <path d="M304 139 C390 120 420 126 490 128" fill="none" stroke={GOLD} strokeWidth="2.5" strokeDasharray="5 4" />
+        <path d="M304 139 C390 120 420 126 490 128" fill="none" stroke={GOLD} strokeWidth="2.2" strokeDasharray="5 4" />
       )}
       {stepHighlight === 'wires' && (
-        <path d="M428 139 C450 185 462 215 490 226" fill="none" stroke={LILAC} strokeWidth="2.5" strokeDasharray="5 4" />
+        <path d="M428 139 C450 185 462 215 490 226" fill="none" stroke={LILAC} strokeWidth="2.2" strokeDasharray="5 4" />
       )}
       {stepHighlight === 'probe' && (
-        <path d="M428 184 C455 245 465 305 490 318" fill="none" stroke={MINT} strokeWidth="2.5" strokeDasharray="5 4" />
+        <path d="M428 184 C455 245 465 305 490 318" fill="none" stroke={MINT} strokeWidth="2.2" strokeDasharray="5 4" />
       )}
 
-      {/* Right: JSON Netlist Card */}
-      <g transform="translate(490 48)">
-        <rect width="356" height="342" rx="16" fill="#07111d" stroke="#2f455c" strokeWidth="1.6" />
-        <rect width="356" height="36" rx="16" fill="#0e1e30" />
-        <text x="18" y="23" fill="#9fb5cb" fontFamily="monospace" fontSize="12" fontWeight="700">circuit.v1.json</text>
+      <g transform="translate(490 46)" filter="url(#paperShadow)">
+        <rect width="356" height="346" rx="16" fill="#09101c" stroke="#ffffff" strokeOpacity="0.12" />
+        <rect width="356" height="34" rx="16" fill="#111a2b" />
+        <circle cx="20" cy="17" r="4.5" fill="#fb7185" opacity="0.85" />
+        <circle cx="34" cy="17" r="4.5" fill="#f5b963" opacity="0.85" />
+        <circle cx="48" cy="17" r="4.5" fill="#2dd4bf" opacity="0.85" />
+        <text x="68" y="21" fill="#94a3b8" fontFamily="monospace" fontSize="11.5" fontWeight="650">circuit.v1.json</text>
 
-        {/* Parts Block */}
         <g
-          opacity={0.25 + partT * 0.75}
+          opacity={0.55 + partT * 0.45}
           onMouseEnter={() => onHover?.('parts')}
           onMouseLeave={() => onHover?.(null)}
           style={{ cursor: 'pointer' }}
         >
           <rect
             x="14"
-            y="48"
+            y="46"
             width="328"
             height="86"
             rx="10"
-            fill={stepHighlight === 'parts' ? '#1c2b3b' : '#0b1826'}
-            stroke={stepHighlight === 'parts' ? GOLD : 'transparent'}
-            strokeWidth="1.6"
+            fill={stepHighlight === 'parts' ? '#172336' : '#0d1523'}
+            stroke={stepHighlight === 'parts' ? GOLD : '#ffffff'}
+            strokeOpacity={stepHighlight === 'parts' ? 0.65 : 0.06}
           />
-          <text x="26" y="72" fill={GOLD} fontFamily="monospace" fontSize="13">&quot;parts&quot;: [</text>
-          <text x="38" y="94" fill="#d8e6f3" fontFamily="monospace" fontSize="12.5">{`{ "id": "V1", "k": "V", "bias": 5 },`}</text>
-          <text x="38" y="114" fill="#d8e6f3" fontFamily="monospace" fontSize="12.5">{`{ "id": "R1", "k": "R", "value": 1000 }`}</text>
+          <text x="26" y="70" fill={GOLD} fontFamily="monospace" fontSize="13">&quot;parts&quot;: [</text>
+          <text x="38" y="92" fill="#e2e8f0" fontFamily="monospace" fontSize="12.2">{`{ "id": "V1", "k": "V", "bias": 5 },`}</text>
+          <text x="38" y="112" fill="#e2e8f0" fontFamily="monospace" fontSize="12.2">{`{ "id": "R1", "k": "R", "value": 1000 }`}</text>
         </g>
 
-        {/* Wires Block */}
         <g
-          opacity={0.25 + wireT * 0.75}
+          opacity={0.55 + wireT * 0.45}
           onMouseEnter={() => onHover?.('wires')}
           onMouseLeave={() => onHover?.(null)}
           style={{ cursor: 'pointer' }}
         >
           <rect
             x="14"
-            y="144"
+            y="142"
             width="328"
             height="98"
             rx="10"
-            fill={stepHighlight === 'wires' ? '#201e3c' : '#0b1826'}
-            stroke={stepHighlight === 'wires' ? LILAC : 'transparent'}
-            strokeWidth="1.6"
+            fill={stepHighlight === 'wires' ? '#1b1d36' : '#0d1523'}
+            stroke={stepHighlight === 'wires' ? LILAC : '#ffffff'}
+            strokeOpacity={stepHighlight === 'wires' ? 0.65 : 0.06}
           />
-          <text x="26" y="168" fill={LILAC} fontFamily="monospace" fontSize="13">&quot;wires&quot;: [</text>
-          <text x="38" y="190" fill="#d8e6f3" fontFamily="monospace" fontSize="12.5">{JSON.stringify(example.wires.slice(0, 2)).slice(1, -1)},</text>
-          <text x="38" y="210" fill="#d8e6f3" fontFamily="monospace" fontSize="12.5">{JSON.stringify(example.wires.slice(2)).slice(1, -1)}</text>
-          <text x="26" y="230" fill={LILAC} fontFamily="monospace" fontSize="13">],</text>
+          <text x="26" y="166" fill={LILAC} fontFamily="monospace" fontSize="13">&quot;wires&quot;: [</text>
+          <text x="38" y="188" fill="#e2e8f0" fontFamily="monospace" fontSize="12.2">{JSON.stringify(example.wires.slice(0, 2)).slice(1, -1)},</text>
+          <text x="38" y="208" fill="#e2e8f0" fontFamily="monospace" fontSize="12.2">{JSON.stringify(example.wires.slice(2)).slice(1, -1)}</text>
+          <text x="26" y="228" fill={LILAC} fontFamily="monospace" fontSize="13">],</text>
         </g>
 
-        {/* Probe Block */}
         <g
-          opacity={0.25 + probeT * 0.75}
+          opacity={0.55 + probeT * 0.45}
           onMouseEnter={() => onHover?.('probe')}
           onMouseLeave={() => onHover?.(null)}
           style={{ cursor: 'pointer' }}
         >
           <rect
             x="14"
-            y="252"
+            y="250"
             width="328"
             height="68"
             rx="10"
-            fill={stepHighlight === 'probe' ? '#0e2d2d' : '#0b1826'}
-            stroke={stepHighlight === 'probe' ? MINT : 'transparent'}
-            strokeWidth="1.6"
+            fill={stepHighlight === 'probe' ? '#0e282a' : '#0d1523'}
+            stroke={stepHighlight === 'probe' ? MINT : '#ffffff'}
+            strokeOpacity={stepHighlight === 'probe' ? 0.65 : 0.06}
           />
-          <text x="26" y="280" fill={MINT} fontFamily="monospace" fontSize="13">{`"probe": "D1.a",`}</text>
-          <text x="26" y="302" fill="#9fb5cb" fontFamily="monospace" fontSize="12.5">{`"duration": 0.005`}</text>
+          <text x="26" y="278" fill={MINT} fontFamily="monospace" fontSize="13">{`"probe": "D1.a",`}</text>
+          <text x="26" y="300" fill="#94a3b8" fontFamily="monospace" fontSize="12.2">{`"duration": 0.005`}</text>
         </g>
       </g>
     </g>
   )
 }
 
-/* Stage 8: Pipes Converge (Context Pipe + Netlist Pipe) -> Streaming Lesson + Teacher Stamp */
+/* Stage 8: Pipes Converge -> Streaming Lesson + Teacher Stamp */
 function SceneLessonConverge({ p }: { p: number }) {
   const mergeT = smooth(ramp(p, 0.05, 0.34))
   const streamT = clamp((p - 0.3) / 0.44)
@@ -1058,74 +1081,66 @@ function SceneLessonConverge({ p }: { p: number }) {
 
   return (
     <g>
-      {/* Top Context Bus Pipe dropping in from top ceiling */}
-      <path d="M210 14 V162" stroke="#223549" strokeWidth="14" />
-      <path d="M210 14 V162" stroke={GOLD} strokeOpacity="0.85" strokeWidth="5" />
-      <path d="M210 18 V158" className="pipe-flow-dashes" stroke="#fff" strokeOpacity="0.7" strokeWidth="2" />
-      <g transform="translate(210 66)">
-        <rect x="-86" y="-22" width="172" height="44" rx="10" fill="#231f16" stroke={GOLD} strokeWidth="1.6" />
-        <text y="-3" textAnchor="middle" fill={GOLD} fontSize="10.5" fontWeight="800">CONTEXT PIPE (FROM STEP 1)</text>
-        <text y="13" textAnchor="middle" fill="#fff" fontSize="11.5" fontWeight="650">Aim: Forward current</text>
+      <path d="M210 14 V162" stroke="#1b293d" strokeWidth="13" />
+      <path d="M210 14 V162" stroke={GOLD} strokeOpacity="0.8" strokeWidth="4" />
+      <path d="M210 18 V158" className="pipe-flow-dashes" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.8" />
+      <g transform="translate(210 66)" filter="url(#paperShadow)">
+        <rect x="-88" y="-22" width="176" height="44" rx="11" fill="#1e1b16" stroke={GOLD} strokeOpacity="0.55" />
+        <text y="-3" textAnchor="middle" fill={GOLD} fontSize="10" fontWeight="750">CONTEXT PIPE (FROM STEP 1)</text>
+        <text y="13" textAnchor="middle" fill="#f8fafc" fontSize="11.5" fontWeight="650">Aim: Forward current</text>
       </g>
 
-      {/* Left Main Pipe carrying Circuit v1 JSON */}
-      <g transform="translate(210 282)">
-        <rect x="-86" y="-22" width="172" height="44" rx="10" fill="#0d2529" stroke={MINT} strokeWidth="1.6" />
-        <text y="-3" textAnchor="middle" fill={MINT} fontSize="10.5" fontWeight="800">MAIN PIPE (FROM STEP 7)</text>
-        <text y="13" textAnchor="middle" fill="#fff" fontSize="11.5" fontWeight="650">Controls: V1, R1, D1</text>
+      <g transform="translate(210 282)" filter="url(#paperShadow)">
+        <rect x="-88" y="-22" width="176" height="44" rx="11" fill="#0d2326" stroke={MINT} strokeOpacity="0.55" />
+        <text y="-3" textAnchor="middle" fill={MINT} fontSize="10" fontWeight="750">MAIN PIPE (FROM STEP 7)</text>
+        <text y="13" textAnchor="middle" fill="#f8fafc" fontSize="11.5" fontWeight="650">Controls: V1, R1, D1</text>
       </g>
-      <path d="M94 220 H148 Q166 220 176 238 L194 260" fill="none" stroke={MINT} strokeWidth="4" />
+      <path d="M94 220 H148 Q166 220 176 238 L194 260" fill="none" stroke={MINT} strokeWidth="3.5" />
 
-      {/* Y-Junction Merge Mixer */}
-      <path d="M210 162 V196 M210 260 V228" stroke={LILAC} strokeWidth="5" />
-      <g transform={`translate(210 212) scale(${0.85 + 0.2 * mergeT})`}>
-        <circle r="30" fill="#1b1838" stroke={LILAC} strokeWidth="3" />
-        <text y="-2" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800">LLM</text>
+      <path d="M210 162 V196 M210 260 V228" stroke={LILAC} strokeWidth="4" />
+      <g transform={`translate(210 212) scale(${0.88 + 0.16 * mergeT})`} filter="url(#softGlow)">
+        <circle r="30" fill="#181633" stroke={LILAC} strokeWidth="2.2" />
+        <text y="-2" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="750">LLM</text>
         <text y="11" textAnchor="middle" fill={LILAC} fontSize="9.5" fontWeight="700">MERGE</text>
       </g>
 
-      {/* Stream Bridge from Mixer to Lesson Card */}
-      <path d="M240 212 H348" stroke={LILAC} strokeWidth="5" strokeOpacity={0.3 + 0.7 * mergeT} />
-      <path d="M246 212 H342" className="pipe-flow-dashes" stroke="#fff" strokeWidth="2.5" opacity={streamT > 0 ? 0.9 : 0.2} />
+      <path d="M240 212 H348" stroke={LILAC} strokeWidth="4" strokeOpacity={0.3 + 0.7 * mergeT} />
+      <path d="M246 212 H342" className="pipe-flow-dashes" stroke="#fff" strokeWidth="2" opacity={streamT > 0 ? 0.9 : 0.2} />
 
-      {/* Right: Live Lesson Card Preview */}
-      <g transform="translate(348 38)">
-        <rect width="496" height="364" rx="16" className="lesson-card-surface" stroke={publishT > 0.5 ? MINT : LILAC} strokeWidth="2" />
-        <text x="24" y="34" fill={LILAC} fontSize="11.5" fontWeight="800" letterSpacing="1.2">
+      <g transform="translate(348 38)" filter="url(#paperShadow)">
+        <rect width="496" height="364" rx="16" fill="url(#cardSurfaceGrad)" stroke={publishT > 0.5 ? MINT : LILAC} strokeOpacity="0.45" strokeWidth="1.4" />
+        <text x="24" y="34" fill={LILAC} fontSize="11" fontWeight="750" letterSpacing="1">
           GEMINI / GPT-OSS · 8 STRUCTURED FIELDS
         </text>
-        <path d="M24 48H472" stroke="#53687f" strokeOpacity="0.45" />
+        <path d="M24 48H472" stroke="#ffffff" strokeOpacity="0.08" />
 
-        {/* Field 1: Opening Question */}
-        <text x="24" y="76" fill={GOLD} fontSize="12" fontWeight="750">opening_question</text>
-        <rect x="24" y="86" width="448" height="44" rx="8" className="lesson-field-bg" />
-        <text x="36" y="113" className="lesson-field-text" fontSize="15">
+        <text x="24" y="76" fill={GOLD} fontSize="11.5" fontWeight="700">opening_question</text>
+        <rect x="24" y="86" width="448" height="44" rx="9" fill="#09101c" stroke="#ffffff" strokeOpacity="0.08" />
+        <text x="36" y="113" fill="#f1f5f9" fontSize="14.5" fontWeight="550">
           {typedQ}{streamT > 0 && streamT < 0.85 ? '▏' : ''}
         </text>
 
-        {/* Field 2 & 3: Action & Prediction */}
         <g opacity={ramp(streamT, 0.35, 0.75)}>
-          <text x="24" y="162" fill={MINT} fontSize="12" fontWeight="750">action</text>
-          <rect x="24" y="172" width="448" height="42" rx="8" className="lesson-field-bg" />
-          <text x="36" y="198" className="lesson-field-text" fontSize="14.5">
+          <text x="24" y="162" fill={MINT} fontSize="11.5" fontWeight="700">action</text>
+          <rect x="24" y="172" width="448" height="42" rx="9" fill="#09101c" stroke="#ffffff" strokeOpacity="0.08" />
+          <text x="36" y="198" fill="#f1f5f9" fontSize="14" fontWeight="550">
             Increase V1 in small steps and observe D1 current.
           </text>
 
-          <text x="24" y="242" fill={SKY} fontSize="12" fontWeight="750">prediction</text>
-          <rect x="24" y="252" width="448" height="42" rx="8" className="lesson-field-bg" />
-          <text x="36" y="278" className="lesson-field-text" fontSize="14.5">
+          <text x="24" y="242" fill={SKY} fontSize="11.5" fontWeight="700">prediction</text>
+          <rect x="24" y="252" width="448" height="42" rx="9" fill="#09101c" stroke="#ffffff" strokeOpacity="0.08" />
+          <text x="36" y="278" fill="#f1f5f9" fontSize="14" fontWeight="550">
             Predict what happens if R1 doubles from 1 kΩ to 2 kΩ.
           </text>
         </g>
 
-        {/* Teacher Review & Publish Stamp */}
         <g transform={`translate(24 ${322 - publishT * 12})`} opacity={publishT}>
-          <rect width="448" height="42" rx="10" fill="#0d3129" stroke={MINT} strokeWidth="1.8" />
-          <text x="18" y="26" fill="#fff" fontSize="13" fontWeight="700">
+          <rect width="448" height="42" rx="11" fill="#0d2b28" stroke={MINT} strokeOpacity="0.65" />
+          <text x="18" y="26" fill="#f8fafc" fontSize="13" fontWeight="650">
             Teacher Review: Verified against Figure 1
           </text>
           <rect x="330" y="8" width="106" height="26" rx="13" fill={MINT} />
-          <text x="383" y="25" textAnchor="middle" fill="#06201b" fontSize="11.5" fontWeight="850">
+          <text x="383" y="25" textAnchor="middle" fill="#06191a" fontSize="11" fontWeight="800">
             PUBLISHED ✓
           </text>
         </g>
@@ -1172,17 +1187,16 @@ export default function TourArt({
         </defs>
         {diodeGlow > 0.05 && <circle cx="520" cy="185" r="64" fill="url(#diodeGlowGrad)" />}
         <Schematic v={v} r={r} currentMa={ma} showGround />
-        {/* Live Calculated Drop Pills on Schematic */}
         {vd !== undefined && (
           <g>
             <g transform="translate(320 120)">
-              <rect x="-56" y="-12" width="112" height="22" rx="11" fill="#132535" stroke={GOLD} strokeWidth="1.4" />
+              <rect x="-56" y="-12" width="112" height="22" rx="11" fill="#0e1726" stroke={GOLD} strokeOpacity="0.7" />
               <text y="3" textAnchor="middle" fill={GOLD} fontSize="11.5" fontWeight="750">
                 V_R1 = {vDropR.toFixed(2)} V
               </text>
             </g>
             <g transform="translate(432 185)">
-              <rect x="-56" y="-12" width="112" height="22" rx="11" fill="#0d2a27" stroke={MINT} strokeWidth="1.4" />
+              <rect x="-56" y="-12" width="112" height="22" rx="11" fill="#0d2628" stroke={MINT} strokeOpacity="0.7" />
               <text y="3" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="750">
                 V_D1 = {Math.abs(vd).toFixed(3)} V
               </text>

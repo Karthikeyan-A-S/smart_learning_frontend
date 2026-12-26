@@ -20,16 +20,21 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
 
   return (
     <div className="pipe-spine" role="region" aria-label="Pipeline flow progress">
-      <svg className="pipe-spine-svg" viewBox={`0 0 ${TOTAL_W} 92`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg className="pipe-spine-svg" viewBox={`0 0 ${TOTAL_W} 88`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id="pipeCoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#ffcf70" />
-            <stop offset="40%" stopColor="#63e6be" />
-            <stop offset="75%" stopColor="#c7b5ff" />
-            <stop offset="100%" stopColor="#63e6be" />
+            <stop offset="0%" stopColor="#f5b963" />
+            <stop offset="40%" stopColor="#2dd4bf" />
+            <stop offset="75%" stopColor="#a78bfa" />
+            <stop offset="100%" stopColor="#2dd4bf" />
           </linearGradient>
-          <filter id="pipeGlow" x="-20%" y="-40%" width="140%" height="180%">
-            <feGaussianBlur stdDeviation="2.6" result="blur" />
+          <linearGradient id="pipeShellV" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#1e2d42" />
+            <stop offset="50%" stopColor="#314764" />
+            <stop offset="100%" stopColor="#131e2e" />
+          </linearGradient>
+          <filter id="pipeGlow" x="-30%" y="-60%" width="160%" height="220%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -37,18 +42,18 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
           </filter>
         </defs>
 
-        {/* Top Context Bus Pipe: branches from PDF Split (0) over Vision/Wiring into Lesson AI (7) */}
+        {/* Overhead Context Bus Conduit: Stage 1 -> Stage 8 */}
         <path
           d={`M${NODE_X[0]} ${PIPE_Y - 11} V${BUS_Y + 8} Q${NODE_X[0]} ${BUS_Y} ${NODE_X[0] + 10} ${BUS_Y} H${NODE_X[7] - 10} Q${NODE_X[7]} ${BUS_Y} ${NODE_X[7]} ${BUS_Y + 8} V${PIPE_Y - 11}`}
           className="pipe-casing"
-          strokeWidth="6"
+          strokeWidth="4.5"
           fill="none"
         />
         <path
           d={`M${NODE_X[0]} ${PIPE_Y - 11} V${BUS_Y + 8} Q${NODE_X[0]} ${BUS_Y} ${NODE_X[0] + 10} ${BUS_Y} H${NODE_X[7] - 10} Q${NODE_X[7]} ${BUS_Y} ${NODE_X[7]} ${BUS_Y + 8} V${PIPE_Y - 11}`}
-          stroke="#ffcf70"
-          strokeOpacity={step === 0 && progress < 0.35 ? 0.15 : 0.85}
-          strokeWidth="2.4"
+          stroke="#f5b963"
+          strokeOpacity={step === 0 && progress < 0.35 ? 0.14 : 0.78}
+          strokeWidth="1.8"
           fill="none"
           pathLength="1"
           strokeDasharray="1"
@@ -57,17 +62,17 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
         <path
           d={`M${NODE_X[0] + 14} ${BUS_Y} H${NODE_X[7] - 14}`}
           className="pipe-flow-dashes"
-          stroke="#ffcf70"
-          strokeOpacity={step >= 1 && step <= 7 ? 0.8 : 0.2}
-          strokeWidth="2"
+          stroke="#fde68a"
+          strokeOpacity={step >= 1 && step <= 7 ? 0.75 : 0.18}
+          strokeWidth="1.5"
           fill="none"
         />
-        <rect x={NODE_X[3] - 46} y={BUS_Y - 10} width="164" height="20" rx="10" className="pipe-bus-pill" />
-        <text x={NODE_X[3] + 36} y={BUS_Y + 4} textAnchor="middle" className="pipe-bus-label">
+        <rect x={NODE_X[3] - 48} y={BUS_Y - 9} width="168" height="18" rx="9" className="pipe-bus-pill" />
+        <text x={NODE_X[3] + 36} y={BUS_Y + 3.5} textAnchor="middle" className="pipe-bus-label">
           CONTEXT PIPE · PDF AIM
         </text>
 
-        {/* Main Horizontal Pipeline Conduits */}
+        {/* Main Horizontal Fiber-Optic Conduits */}
         {NODE_X.slice(0, -1).map((x1, i) => {
           const x2 = NODE_X[i + 1]
           const done = i < step
@@ -75,19 +80,16 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
           const packetX = x1 + 14 + (x2 - x1 - 28) * handoff
           return (
             <g key={i}>
-              {/* Outer pipe shell */}
-              <line x1={x1} y1={PIPE_Y} x2={x2} y2={PIPE_Y} className="pipe-casing" strokeWidth="9" />
-              {/* Inner glowing fill */}
+              <line x1={x1} y1={PIPE_Y} x2={x2} y2={PIPE_Y} className="pipe-casing" strokeWidth="7" />
               <line
                 x1={x1}
                 y1={PIPE_Y}
                 x2={x2}
                 y2={PIPE_Y}
                 stroke={done ? 'url(#pipeCoreGrad)' : scenes[i].accent}
-                strokeOpacity={done ? 0.92 : transferring ? 0.8 : 0.14}
-                strokeWidth="3.5"
+                strokeOpacity={done ? 0.9 : transferring ? 0.8 : 0.14}
+                strokeWidth="2.6"
               />
-              {/* Animated stream dashes inside active/completed pipes */}
               {(done || transferring) && (
                 <line
                   x1={x1 + 14}
@@ -96,39 +98,35 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
                   y2={PIPE_Y}
                   className="pipe-flow-dashes"
                   stroke="#ffffff"
-                  strokeOpacity={done ? 0.45 : 0.85}
-                  strokeWidth="2"
+                  strokeOpacity={done ? 0.45 : 0.9}
+                  strokeWidth="1.6"
                 />
               )}
-              {/* Pipe connector collars */}
-              <rect x={x1 + 14} y={PIPE_Y - 6} width="5" height="12" rx="2" className="pipe-collar" />
-              <rect x={x2 - 19} y={PIPE_Y - 6} width="5" height="12" rx="2" className="pipe-collar" />
-              {/* Traveling packet during step handoff */}
               {transferring && (
                 <g transform={`translate(${packetX} ${PIPE_Y})`} filter="url(#pipeGlow)">
-                  <rect x="-8" y="-5" width="16" height="10" rx="5" fill={activeColor} />
-                  <circle r="3" fill="#ffffff" />
+                  <rect x="-8" y="-4" width="16" height="8" rx="4" fill={activeColor} />
+                  <circle r="2.5" fill="#ffffff" />
                 </g>
               )}
             </g>
           )
         })}
 
-        {/* Station Rings */}
+        {/* Sleek Station Nodes */}
         {NODE_X.map((cx, i) => {
           const isDone = i < step
           const isActive = i === step
           return (
             <g key={scenes[i].id} transform={`translate(${cx} ${PIPE_Y})`}>
               {isActive && (
-                <circle r="19" fill="none" stroke={scenes[i].accent} strokeWidth="2" strokeOpacity="0.45" className="pipe-pulse-ring" />
+                <circle r="18" fill="none" stroke={scenes[i].accent} strokeWidth="1.5" strokeOpacity="0.45" className="pipe-pulse-ring" />
               )}
               <circle
-                r={isActive ? 14 : 11}
+                r={isActive ? 13 : 10}
                 className={isActive ? 'pipe-node-active' : isDone ? 'pipe-node-done' : 'pipe-node-idle'}
                 style={{ '--node-accent': scenes[i].accent } as React.CSSProperties}
               />
-              <text y="4" textAnchor="middle" className="pipe-node-num">
+              <text y="3.5" textAnchor="middle" className="pipe-node-num">
                 {isDone ? '✓' : i + 1}
               </text>
             </g>
@@ -136,7 +134,7 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
         })}
       </svg>
 
-      {/* Accessible Interactive Node Labels aligned under SVG stations */}
+      {/* Station Pills */}
       <div className="pipe-labels" role="tablist" aria-label="Pipeline stages">
         {scenes.map((s, i) => {
           const active = i === step
@@ -152,7 +150,7 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
               style={{ '--node-accent': s.accent } as React.CSSProperties}
               onClick={() => onSelect(i)}
             >
-              <span className="pipe-step-dot">{done ? <Check size={11} strokeWidth={3} /> : i + 1}</span>
+              <span className="pipe-step-dot">{done ? <Check size={10} strokeWidth={3} /> : i + 1}</span>
               <span className="pipe-step-text">{s.shortLabel}</span>
             </button>
           )
