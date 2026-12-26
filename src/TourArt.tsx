@@ -495,97 +495,7 @@ function SceneCleanScan({ p, wipe }: { p: number; wipe?: number }) {
   )
 }
 
-/* Stage 3: YOLO26m Radar Scan + Tight Target Reticles (4 classes including Ground) */
-function SceneYolo({ p }: { p: number }) {
-  const radarX = 160 + ramp(p, 0.06, 0.72) * 635
-  // Exact bounding boxes mapped to <g transform="translate(220 74) scale(0.84)">
-  const boxes: readonly {
-    x: number
-    y: number
-    w: number
-    h: number
-    label: string
-    tagX: number
-    tagY: number
-    at: number
-    color: string
-  }[] = [
-    { x: 272, y: 207, w: 81, h: 45, label: 'V1 · Battery', tagX: 204, tagY: 229, at: 0.18, color: '#d97706' },
-    { x: 433, y: 123, w: 112, h: 45, label: 'R1 · Resistor', tagX: 489, tagY: 94, at: 0.36, color: '#0284c7' },
-    { x: 456, y: 322, w: 57, h: 41, label: 'G1 · Ground', tagX: 582, tagY: 344, at: 0.39, color: '#0d9488' },
-    { x: 620, y: 197, w: 74, h: 65, label: 'D1 · Diode', tagX: 754, tagY: 229, at: 0.56, color: '#7c3aed' }
-  ]
-  const foundCount = boxes.filter(b => p >= b.at).length
-
-  return (
-    <g>
-      {/* Clean Paper Sheet from Stage 2 */}
-      <rect x="138" y="56" width="684" height="330" rx="14" fill="#ffffff" stroke={SKY} strokeWidth="2" />
-
-      <g transform="translate(220 74) scale(0.84)">
-        <Schematic print inkColor="#071522" wireWidth={4.4} hideLabels={1} showGround />
-      </g>
-
-      {/* Radar sweep line */}
-      {p < 0.8 && (
-        <g opacity={1 - ramp(p, 0.72, 0.8)}>
-          <rect x={radarX - 20} y="62" width="40" height="318" fill={SKY} fillOpacity="0.16" />
-          <line x1={radarX} y1="62" x2={radarX} y2="380" stroke="#0284c7" strokeWidth="2.5" strokeDasharray="6 4" />
-        </g>
-      )}
-
-      {/* Tight Detection Bounding Boxes */}
-      {boxes.map(b => {
-        const t = easeOutBack(ramp(p, b.at, b.at + 0.12))
-        if (t <= 0.02) return null
-        const cx = b.x + b.w / 2
-        const cy = b.y + b.h / 2
-        const s = 1.2 - 0.2 * t
-        return (
-          <g key={b.label} opacity={Math.min(1, t * 1.4)}>
-            <g transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
-              <rect
-                className="yolo-box"
-                x={b.x}
-                y={b.y}
-                width={b.w}
-                height={b.h}
-                rx="5"
-                stroke={b.color}
-                strokeWidth="2.4"
-                fill={b.color}
-                fillOpacity="0.13"
-              />
-              {/* Crisp corner ticks */}
-              <path
-                d={`M${b.x} ${b.y + 9}V${b.y}h9 M${b.x + b.w - 9} ${b.y}h9v9 M${b.x} ${b.y + b.h - 9}v9h9 M${b.x + b.w - 9} ${b.y + b.h}h9v-9`}
-                stroke="#0f172a"
-                strokeWidth="2.2"
-                fill="none"
-              />
-            </g>
-            <g transform={`translate(${b.tagX} ${b.tagY})`}>
-              <rect x="-52" y="-12" width="104" height="24" rx="12" fill="#0d1e2e" stroke={b.color} strokeWidth="1.8" />
-              <text y="4" textAnchor="middle" fill="#ffffff" fontSize="11.5" fontWeight="750">
-                {b.label}
-              </text>
-            </g>
-          </g>
-        )
-      })}
-
-      {/* Telemetry pill */}
-      <g transform="translate(702 36)">
-        <rect x="-118" y="-14" width="236" height="26" rx="13" className="stage-hud-pill" />
-        <text y="3" textAnchor="middle" fill={SKY} fontSize="11" fontWeight="800">
-          YOLO26m · {foundCount}/4 LOCKED · 29 CLASSES
-        </text>
-      </g>
-    </g>
-  )
-}
-
-/* Stage 4: Fast 4-Target OCR (V1, 5 V, R1 · 1 kΩ, D1) + Unit Scaling + White Text Mask */
+/* Stage 3: Fast 4-Target OCR (V1, 5 V, R1 · 1 kΩ, D1) + Save Text Mask for Wire Trace */
 function SceneOcr({ p }: { p: number }) {
   const sweepT = smooth(ramp(p, 0.04, 0.28))
   const decodeT = smooth(ramp(p, 0.22, 0.56))
@@ -612,11 +522,11 @@ function SceneOcr({ p }: { p: number }) {
 
   return (
     <g>
-      {/* Left: Clean White Paper from Stage 3 */}
+      {/* Left: Clean White Paper from Stage 2 (labels stay visible for YOLO26m!) */}
       <rect x="108" y="64" width="440" height="312" rx="14" fill="#ffffff" stroke={GOLD} strokeWidth="2" />
 
       <g transform="translate(120 84) scale(0.68)">
-        <Schematic print inkColor="#071522" wireWidth={4.4} hideLabels={maskT} showGround />
+        <Schematic print inkColor="#071522" wireWidth={4.4} showGround />
       </g>
 
       {/* Fast single-pass CRAFT horizontal sweep across the whole sheet */}
@@ -633,7 +543,7 @@ function SceneOcr({ p }: { p: number }) {
         const hit = sweepX >= boxCenter || p >= 0.26
         if (!hit) return null
         return (
-          <g key={rg.title} opacity={1 - maskT * 0.4}>
+          <g key={rg.title}>
             <rect
               className="ocr-box"
               x={rg.x}
@@ -641,11 +551,11 @@ function SceneOcr({ p }: { p: number }) {
               width={rg.w}
               height={rg.h}
               rx="4"
-              fill={maskT > 0.3 ? '#ffffff' : rg.color}
-              fillOpacity={maskT > 0.3 ? maskT : 0.16}
+              fill={rg.color}
+              fillOpacity="0.16"
               stroke={rg.color}
               strokeWidth="2"
-              strokeDasharray={maskT > 0.3 ? '3 3' : undefined}
+              strokeDasharray={maskT > 0.35 ? '3 2' : undefined}
             />
           </g>
         )
@@ -680,8 +590,8 @@ function SceneOcr({ p }: { p: number }) {
         {/* Text Mask Output Pill */}
         <g transform="translate(0 326)" opacity={0.35 + maskT * 0.65}>
           <rect width="280" height="34" rx="10" fill={maskT > 0.5 ? '#0d312c' : '#102030'} stroke={MINT} strokeWidth="1.6" />
-          <text x="140" y="21" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="800">
-            {maskT > 0.5 ? 'TEXT MASKED WHITE ✓ (No fake wires)' : 'Preparing text mask for wire trace…'}
+          <text x="140" y="21" textAnchor="middle" fill={MINT} fontSize="11" fontWeight="800">
+            {maskT > 0.5 ? 'TEXT MASK SAVED ✓ (Used in Wire Trace)' : 'Preparing text mask for Wire Trace…'}
           </text>
         </g>
       </g>
@@ -689,100 +599,288 @@ function SceneOcr({ p }: { p: number }) {
   )
 }
 
-/* Stage 5: OrientationNet 8-state Compass + Forward/Reverse Diode Pulse Test */
-function ScenePolarity({ p }: { p: number }) {
-  const lockT = smooth(ramp(p, 0.1, 0.42))
-  const revT = ramp(p, 0.42, 0.68)
-  const fwdT = ramp(p, 0.68, 0.94)
-  const activeSlice = Math.min(4, Math.floor(lockT * 5))
-  const angles = [0, 45, 90, 135, 180, 225, 270, 315]
-  const diodeAngle = [0, 45, 90, 135, 180][activeSlice]
+/* Stage 4: YOLO26m on Clean Paper (with Labels) + Crop All 4 Components for OrientationNet */
+function SceneYolo({ p }: { p: number }) {
+  const radarX = 122 + ramp(p, 0.06, 0.66) * 480
+  // Exact bounding boxes mapped to <g transform="translate(154 78) scale(0.74)">
+  const boxes: readonly {
+    x: number
+    y: number
+    w: number
+    h: number
+    label: string
+    cls: string
+    tagX: number
+    tagY: number
+    at: number
+    color: string
+    sym: string
+  }[] = [
+    { x: 201, y: 196, w: 69, h: 38, label: 'V1 · battery', cls: 'battery_plates', tagX: 318, tagY: 215, at: 0.16, color: '#d97706', sym: 'bat' },
+    { x: 342, y: 121, w: 98, h: 40, label: 'R1 · resistor', cls: 'resistor', tagX: 391, tagY: 179, at: 0.34, color: '#0284c7', sym: 'res' },
+    { x: 363, y: 292, w: 48, h: 39, label: 'G1 · gnd', cls: 'gnd', tagX: 462, tagY: 316, at: 0.37, color: '#0d9488', sym: 'gnd' },
+    { x: 507, y: 186, w: 64, h: 57, label: 'D1 · diode', cls: 'diode', tagX: 454, tagY: 215, at: 0.54, color: '#7c3aed', sym: 'dio' }
+  ]
+  const foundCount = boxes.filter(b => p >= b.at).length
 
   return (
     <g>
-      {/* Left: Zoomed Diode with Polarity Pulse Test */}
-      <g transform="translate(130 42)">
-        <rect width="340" height="356" rx="16" className="sub-panel" />
-        <text x="20" y="30" fill={ROSE} fontSize="12" fontWeight="800" letterSpacing="1">
-          LIVE POLARITY TEST · D1
-        </text>
-        {/* Magnified D1 */}
-        <g transform="translate(170 185)">
-          <line x1="0" y1="-115" x2="0" y2="-42" stroke={MINT} strokeWidth="5" />
-          <line x1="0" y1="42" x2="0" y2="115" stroke={MINT} strokeWidth="5" />
-          <polygon points="-44,-42 44,-42 0,42" fill={fwdT > 0.35 ? MINT : 'none'} fillOpacity={fwdT > 0.35 ? 0.25 : 0} stroke={MINT} strokeWidth="5" />
-          <line x1="-46" y1="42" x2="46" y2="42" stroke={GOLD} strokeWidth="7" strokeLinecap="round" />
+      {/* Left: Clean Paper Sheet WITH Text Labels still visible */}
+      <rect x="108" y="60" width="504" height="318" rx="14" fill="#ffffff" stroke={SKY} strokeWidth="2" />
 
-          {/* Pin Labels */}
-          <text x="64" y="-32" fill={MINT} fontSize="15" fontWeight="750">Anode · a</text>
-          <text x="64" y="48" fill={GOLD} fontSize="15" fontWeight="750">Cathode · k</text>
-
-          {/* Reverse Pulse Test (Blocked at cathode bar) */}
-          {revT > 0 && revT < 1 && (
-            <g>
-              {(() => {
-                const y = revT < 0.5 ? 110 - revT * 2 * 60 : 50 + (revT - 0.5) * 2 * 55
-                return <circle cx="0" cy={y} r="9" fill={ROSE} stroke="#fff" strokeWidth="2" />
-              })()}
-              <rect x="-132" y="64" width="108" height="26" rx="8" fill="#3a1622" stroke={ROSE} />
-              <text x="-78" y="81" textAnchor="middle" fill={ROSE} fontSize="11.5" fontWeight="800">BLOCKED (k→a)</text>
-            </g>
-          )}
-
-          {/* Forward Pulse Test (Conducts a -> k) */}
-          {fwdT > 0 && (
-            <g>
-              <circle cx="0" cy={-110 + (fwdT % 1) * 220} r="9" fill={MINT} stroke="#fff" strokeWidth="2" />
-              <rect x="-142" y="-12" width="118" height="26" rx="8" fill="#0d312b" stroke={MINT} />
-              <text x="-83" y="5" textAnchor="middle" fill={MINT} fontSize="11.5" fontWeight="800">FORWARD ✓ (a→k)</text>
-            </g>
-          )}
-        </g>
+      <g transform="translate(154 78) scale(0.74)">
+        <Schematic print inkColor="#071522" wireWidth={4.4} showGround />
       </g>
 
-      {/* Right: 8-State Orientation Compass Wheel */}
-      <g transform="translate(668 220)">
-        <circle r="134" fill="none" stroke="#364a60" strokeWidth="2" strokeDasharray="6 6" />
-        <circle r="92" fill="none" stroke={ROSE} strokeOpacity="0.3" strokeWidth="2" />
-        {angles.map((deg, idx) => {
-          const rad = ((deg - 90) * Math.PI) / 180
-          const tx = Math.cos(rad) * 134
-          const ty = Math.sin(rad) * 134
-          const isMatch = deg === 180 && lockT > 0.85
-          const isScanning = idx === activeSlice && lockT <= 0.85
-          return (
-            <g key={deg} transform={`translate(${tx} ${ty})`}>
-              <circle
-                r={isMatch ? 18 : 13}
-                fill={isMatch ? MINT : isScanning ? GOLD : '#132334'}
-                stroke={isMatch ? '#fff' : isScanning ? GOLD : '#4c6278'}
-                strokeWidth="2"
+      {/* Radar sweep line */}
+      {p < 0.74 && (
+        <g opacity={1 - ramp(p, 0.66, 0.74)}>
+          <rect x={radarX - 16} y="66" width="32" height="306" fill={SKY} fillOpacity="0.18" />
+          <line x1={radarX} y1="66" x2={radarX} y2="372" stroke="#0284c7" strokeWidth="2.5" strokeDasharray="6 4" />
+        </g>
+      )}
+
+      {/* Tight Detection Bounding Boxes */}
+      {boxes.map(b => {
+        const t = easeOutBack(ramp(p, b.at, b.at + 0.12))
+        if (t <= 0.02) return null
+        const cx = b.x + b.w / 2
+        const cy = b.y + b.h / 2
+        const s = 1.18 - 0.18 * t
+        return (
+          <g key={b.label} opacity={Math.min(1, t * 1.4)}>
+            <g transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
+              <rect
+                className="yolo-box"
+                x={b.x}
+                y={b.y}
+                width={b.w}
+                height={b.h}
+                rx="5"
+                stroke={b.color}
+                strokeWidth="2.4"
+                fill={b.color}
+                fillOpacity="0.14"
               />
-              <text
-                y="4"
-                textAnchor="middle"
-                fill={isMatch || isScanning ? '#091821' : '#a7bacd'}
-                fontSize="10"
-                fontWeight="800"
-              >
-                {deg}°
+              <path
+                d={`M${b.x} ${b.y + 8}V${b.y}h8 M${b.x + b.w - 8} ${b.y}h8v8 M${b.x} ${b.y + b.h - 8}v8h8 M${b.x + b.w - 8} ${b.y + b.h}h8v-8`}
+                stroke="#0f172a"
+                strokeWidth="2"
+                fill="none"
+              />
+            </g>
+            <g transform={`translate(${b.tagX} ${b.tagY})`}>
+              <rect x="-44" y="-11" width="88" height="22" rx="11" fill="#0d1e2e" stroke={b.color} strokeWidth="1.6" />
+              <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="10.5" fontWeight="750">
+                {b.label}
+              </text>
+            </g>
+          </g>
+        )
+      })}
+
+      {/* Right Crop Tray: All 4 Cropped Components Sent to OrientationNet */}
+      <g transform="translate(626 44)">
+        <text x="0" y="14" fill={SKY} fontSize="11" fontWeight="800" letterSpacing="1">
+          CROPPED FOR ORIENTATION ({foundCount}/4)
+        </text>
+        {boxes.map((b, i) => {
+          const cropT = smooth(ramp(p, b.at + 0.08, b.at + 0.22))
+          return (
+            <g key={b.cls} transform={`translate(${(1 - cropT) * 16} ${28 + i * 74})`} opacity={0.2 + 0.8 * cropT}>
+              <rect width="222" height="62" rx="11" className="flow-card" stroke={b.color} strokeOpacity="0.65" />
+              {/* Mini white paper crop thumbnail */}
+              <rect x="10" y="9" width="52" height="44" rx="7" fill="#ffffff" stroke={b.color} strokeWidth="1.5" />
+              <g stroke="#0f172a" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                {b.sym === 'bat' && <path d="M21 25h30 M26 37h20 M36 15v10 M36 37v10" />}
+                {b.sym === 'res' && <path d="M16 31h6l3 -8 6 16 6 -16 6 16 3 -8h6" />}
+                {b.sym === 'gnd' && <path d="M36 17v11 M23 28h26 M27 34h18 M31 40h10" />}
+                {b.sym === 'dio' && <path d="M36 14v8 M25 22h22l-11 16z M24 38h24 M36 38v10" />}
+              </g>
+              <text x="72" y="27" fill={b.color} fontSize="9.5" fontWeight="800">
+                CROP {i + 1} · {b.cls.toUpperCase()}
+              </text>
+              <text x="72" y="45" className="flow-card-title" fontSize="12.5">
+                → OrientationNet
               </text>
             </g>
           )
         })}
 
-        {/* Rotating Probe Diode in center */}
-        <g transform={`rotate(${diodeAngle})`}>
-          <polygon points="-24,26 24,26 0,-22" fill={lockT > 0.85 ? MINT : GOLD} fillOpacity="0.24" stroke={lockT > 0.85 ? MINT : GOLD} strokeWidth="3.5" />
-          <line x1="-26" y1="-22" x2="26" y2="-22" stroke={lockT > 0.85 ? MINT : GOLD} strokeWidth="5" />
+        <g transform="translate(0 326)" opacity={0.4 + 0.6 * ramp(p, 0.56, 0.8)}>
+          <rect width="222" height="34" rx="10" fill="#0d2236" stroke={SKY} strokeWidth="1.5" />
+          <text x="111" y="21" textAnchor="middle" fill={SKY} fontSize="10.5" fontWeight="800">
+            YOLO26m · 29 classes · 93.96% mAP50
+          </text>
+        </g>
+      </g>
+    </g>
+  )
+}
+
+/* Stage 5: OrientationNet V3 Receives All 4 Crops (4 Cardinal Directions / 2 Axes per schema.json) */
+function ScenePolarity({ p }: { p: number }) {
+  const stepT = ramp(p, 0.06, 0.58)
+  const activeCrop = Math.min(3, Math.floor(stepT * 4))
+  const revT = ramp(p, 0.52, 0.74)
+  const fwdT = ramp(p, 0.74, 0.96)
+  const dirNames = ['up', 'right', 'down', 'left'] as const
+  const lockDiode = p >= 0.45
+
+  const cropResults = [
+    { name: 'V1 · battery_plates', rule: '4 dirs (↑ → ↓ ←)', locked: 'direction: up (+ top)', done: p >= 0.16, sym: 'bat', color: '#d97706' },
+    { name: 'R1 · resistor', rule: '2 axes (horiz / vert)', locked: 'axis: horizontal', done: p >= 0.28, sym: 'res', color: '#0284c7' },
+    { name: 'G1 · gnd', rule: '4 dirs (↑ → ↓ ←)', locked: 'direction: down', done: p >= 0.38, sym: 'gnd', color: '#0d9488' },
+    { name: 'D1 · diode', rule: '4 dirs (↑ → ↓ ←)', locked: 'direction: down (k ↓)', done: p >= 0.48, sym: 'dio', color: ROSE }
+  ]
+
+  // Diode test direction steps through [up, right, left, down] -> locks on 'down' (index 2)
+  const scanDirIdx = lockDiode ? 2 : Math.floor((p / 0.45) * 4) % 4
+
+  return (
+    <g>
+      {/* Left Column: All 4 YOLO Crops Classified by OrientationNet V3 */}
+      <g transform="translate(116 40)">
+        <text x="0" y="14" fill={ROSE} fontSize="11.5" fontWeight="800" letterSpacing="1">
+          4 CROPS FROM YOLO26m → ORIENTATIONNET V3
+        </text>
+        {cropResults.map((item, i) => {
+          const isFocus = i === (lockDiode ? 3 : activeCrop)
+          return (
+            <g key={item.name} transform={`translate(0 ${28 + i * 80})`}>
+              <rect
+                width="360"
+                height="68"
+                rx="12"
+                className="flow-card"
+                stroke={isFocus || item.done ? item.color : '#2c4257'}
+                strokeWidth={isFocus ? 2.2 : 1.4}
+              />
+              {/* Paper crop square */}
+              <rect x="10" y="11" width="46" height="46" rx="7" fill="#ffffff" stroke={item.color} strokeWidth="1.5" />
+              <g stroke="#0f172a" strokeWidth="2.3" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                {item.sym === 'bat' && <path d="M19 28h28 M24 39h18 M33 18v10 M33 39v10" />}
+                {item.sym === 'res' && <path d="M15 34h5l3 -7 5 14 5 -14 5 14 3 -7h5" />}
+                {item.sym === 'gnd' && <path d="M33 20v11 M21 31h24 M25 36h16 M29 41h8" />}
+                {item.sym === 'dio' && <path d="M33 17v8 M23 25h20l-10 15z M22 40h22 M33 40v10" />}
+              </g>
+              <text x="68" y="25" fill="#f3f8ff" fontSize="12.5" fontWeight="750">
+                {item.name}
+              </text>
+              <text x="68" y="42" fill="#8fa7bf" fontSize="10.5" fontWeight="650">
+                {item.rule}
+              </text>
+              <rect
+                x="68"
+                y="47"
+                width="175"
+                height="16"
+                rx="8"
+                fill={item.done ? '#0d312a' : '#132436'}
+                stroke={item.done ? MINT : '#364d64'}
+              />
+              <text x="155" y="58.5" textAnchor="middle" fill={item.done ? MINT : '#9db3c9'} fontSize="10" fontWeight="800">
+                {item.done ? `✓ ${item.locked}` : 'Checking state…'}
+              </text>
+            </g>
+          )
+        })}
+      </g>
+
+      {/* Right Panel: 4 Cardinal Directions Compass + Diode Polarity Test */}
+      <g transform="translate(500 40)">
+        <rect width="346" height="360" rx="16" className="sub-panel" />
+        <text x="173" y="28" textAnchor="middle" fill={ROSE} fontSize="11.5" fontWeight="800" letterSpacing="1">
+          ORIENTATIONNET V3 · 4 CARDINAL DIRECTIONS
+        </text>
+
+        {/* 4-Direction Ring (up, right, down, left) */}
+        <g transform="translate(173 145)">
+          <circle r="76" fill="none" stroke="#31475e" strokeWidth="2" strokeDasharray="5 5" />
+          {dirNames.map((dir, idx) => {
+            const pos: readonly [number, number][] = [
+              [0, -76],
+              [76, 0],
+              [0, 76],
+              [-76, 0]
+            ]
+            const [dx, dy] = pos[idx]
+            const matched = lockDiode && idx === 2
+            const testing = !lockDiode && idx === scanDirIdx
+            return (
+              <g key={dir} transform={`translate(${dx} ${dy})`}>
+                <rect
+                  x="-26"
+                  y="-13"
+                  width="52"
+                  height="26"
+                  rx="13"
+                  fill={matched ? MINT : testing ? GOLD : '#112233'}
+                  stroke={matched ? '#fff' : testing ? GOLD : '#47617a'}
+                  strokeWidth="1.8"
+                />
+                <text
+                  y="4"
+                  textAnchor="middle"
+                  fill={matched || testing ? '#071822' : '#b7cadc'}
+                  fontSize="11"
+                  fontWeight="800"
+                >
+                  {dir}
+                </text>
+              </g>
+            )
+          })}
+
+          {/* Rotating Probe Diode inside 4-way compass */}
+          <g transform={`rotate(${[180, 270, 0, 90][scanDirIdx]})`}>
+            <polygon
+              points="-18,-18 18,-18 0,16"
+              fill={lockDiode ? MINT : GOLD}
+              fillOpacity="0.25"
+              stroke={lockDiode ? MINT : GOLD}
+              strokeWidth="3"
+            />
+            <line x1="-20" y1="16" x2="20" y2="16" stroke={lockDiode ? MINT : GOLD} strokeWidth="4.5" />
+          </g>
         </g>
 
-        <text y="-164" textAnchor="middle" fill={ROSE} fontSize="12" fontWeight="800" letterSpacing="1">
-          ORIENTATIONNET V3 · 8 STATES
-        </text>
-        <text y="178" textAnchor="middle" fill={lockT > 0.85 ? MINT : GOLD} fontSize="13" fontWeight="750">
-          {lockT > 0.85 ? 'LOCKED: Cathode ↓ (97.62% val accuracy)' : 'Testing 8 valid rotations…'}
-        </text>
+        {/* Bottom Polarity Conduction Check on Locked Diode (a -> k) */}
+        <g transform="translate(22 252)">
+          <rect width="302" height="90" rx="12" fill="#081421" stroke={fwdT > 0.2 ? MINT : revT > 0.1 ? ROSE : '#2a4158'} />
+          <text x="16" y="22" fill="#9fb5cb" fontSize="10.5" fontWeight="800">
+            POLARITY VERIFICATION (ANODE a → CATHODE k)
+          </text>
+          {/* Horizontal Diode Bar & Conduction Track */}
+          <line x1="26" y1="54" x2="118" y2="54" stroke={MINT} strokeWidth="3.5" />
+          <polygon points="118,40 118,68 148,54" fill={fwdT > 0.25 ? MINT : 'none'} fillOpacity="0.28" stroke={MINT} strokeWidth="3.5" />
+          <line x1="148" y1="38" x2="148" y2="70" stroke={GOLD} strokeWidth="5" strokeLinecap="round" />
+          <line x1="148" y1="54" x2="276" y2="54" stroke={MINT} strokeWidth="3.5" />
+
+          {revT > 0 && revT < 1 && (
+            <g>
+              <circle
+                cx={revT < 0.5 ? 270 - revT * 2 * 116 : 154 + (revT - 0.5) * 2 * 110}
+                cy="54"
+                r="7"
+                fill={ROSE}
+                stroke="#fff"
+                strokeWidth="1.5"
+              />
+              <text x="220" y="38" textAnchor="middle" fill={ROSE} fontSize="10.5" fontWeight="800">
+                BLOCKED (k→a)
+              </text>
+            </g>
+          )}
+          {fwdT > 0 && (
+            <g>
+              <circle cx={28 + (fwdT % 1) * 246} cy="54" r="7" fill={MINT} stroke="#fff" strokeWidth="1.5" />
+              <text x="222" y="38" textAnchor="middle" fill={MINT} fontSize="10.5" fontWeight="800">
+                FORWARD ✓ (a→k)
+              </text>
+            </g>
+          )}
+        </g>
       </g>
     </g>
   )
@@ -1115,8 +1213,8 @@ export default function TourArt({
       <PipeFrame step={step} progress={progress}>
         {step === 0 && <ScenePdfSplit p={progress} />}
         {step === 1 && <SceneCleanScan p={progress} wipe={scanWipe} />}
-        {step === 2 && <SceneYolo p={progress} />}
-        {step === 3 && <SceneOcr p={progress} />}
+        {step === 2 && <SceneOcr p={progress} />}
+        {step === 3 && <SceneYolo p={progress} />}
         {step === 4 && <ScenePolarity p={progress} />}
         {step === 5 && <SceneWireTrace p={progress} joinDot={joinDot} />}
         {step === 6 && <SceneNetlist p={progress} activeGroup={netlistGroup} onHover={onNetlistHover} />}

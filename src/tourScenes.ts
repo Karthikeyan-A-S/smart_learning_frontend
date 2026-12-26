@@ -52,58 +52,58 @@ export const scenes: readonly SceneSpec[] = [
       'Matches the real vision.prepare() pipeline: BGR→Grayscale, 1–99% percentile contrast stretching, connected-component 1 px speckle filtering, and HoughLinesP median-angle warpAffine deskew onto white paper.'
   },
   {
-    id: 'find-symbols',
-    chapter: 1,
-    shortLabel: 'YOLO26m',
-    title: 'Detect every electronic component',
-    method: 'YOLO26m · 29 classes',
-    duration: 8.5,
-    pipeOut: '4 symbol boxes',
-    accent: '#70d6ff',
-    story: [
-      'YOLO26m sweeps the cleaned paper image in a single pass.',
-      'Tight bounding boxes lock onto Battery, Resistor, Ground, and Diode.',
-      'All 4 detected components pass forward down the pipeline.'
-    ],
-    highlights: ['V1 · Battery & R1 · Resistor', 'D1 · Diode & Ground', 'mAP50 93.96% · 29 classes'],
-    detail:
-      '29 trained component classes including Ground. Best validation checkpoint (epoch 4) reached 95.20% precision, 91.57% recall, 93.96% mAP50, and 82.98% mAP50–95 across validation detections.'
-  },
-  {
     id: 'read-labels',
     chapter: 1,
     shortLabel: 'OCR & Units',
-    title: 'Read all 4 labels, scale units & mask text',
+    title: 'Read all 4 labels & save text mask',
     method: 'CRAFT + PARSeq · RapidOCR',
     duration: 6.5,
-    pipeOut: '1000 Ω + mask',
+    pipeOut: 'Texts + mask',
     accent: '#ffd166',
     story: [
-      'CRAFT locks onto V1, 5 V, R1 · 1 kΩ, and D1 in one fast sweep.',
+      'CRAFT locks onto V1, 5 V, R1 · 1 kΩ, and D1 on the clean paper image.',
       'PARSeq & RapidOCR decode all four labels and convert 1 kΩ to 1000 Ω.',
-      'Text regions are masked white so letters can never bridge wires.'
+      'Text coordinates are saved as a mask for wire tracing while labels stay visible for YOLO.'
     ],
-    highlights: ['4 text targets: V1, 5 V, R1, D1', '1 kΩ × 1,000 = 1000 Ω', 'Masked white for wiring'],
+    highlights: ['4 targets: V1, 5 V, R1, D1', '1 kΩ × 1,000 = 1000 Ω', 'Mask saved for Wire Trace'],
     detail:
-      'OCR detects and decodes V1, 5 V, R1 · 1 kΩ, and D1 in parallel, normalizes SI prefixes (k → ×1,000), and erases text pixels to white (255) on the tracing frame so characters cannot create false conductors.'
+      'In backend pipeline.py, OCR runs on the preprocessed grayscale image alongside YOLO detection. Detected text polygons prepare text_mask for wire skeletonization later, keeping the grayscale drawing intact for component detection and orientation.'
+  },
+  {
+    id: 'find-symbols',
+    chapter: 1,
+    shortLabel: 'YOLO26m',
+    title: 'Detect & crop all 4 components',
+    method: 'YOLO26m · 29 classes',
+    duration: 7.5,
+    pipeOut: '4 component crops',
+    accent: '#70d6ff',
+    story: [
+      'YOLO26m scans the same clean paper image with labels intact.',
+      'Tight boxes lock onto battery_plates, resistor, gnd, and diode.',
+      'All 4 components are cropped and sent forward to OrientationNet.'
+    ],
+    highlights: ['Crops: V1, R1, G1, D1', 'Labels preserved on scan', 'mAP50 93.96% · 29 classes'],
+    detail:
+      'YOLO26m runs on the full preprocessed frame (29 trained classes, 93.96% validation mAP50) and crops every detected symbol—battery_plates, resistor, gnd, and diode—for OrientationNet V3.'
   },
   {
     id: 'orient-diode',
     chapter: 1,
-    shortLabel: 'Polarity',
-    title: 'Lock diode polarity & direction',
+    shortLabel: 'Orientation',
+    title: 'Classify crop directions & diode polarity',
     method: 'OrientationNet v3 · MobileNetV3',
     duration: 8.5,
-    pipeOut: 'a → k locked',
+    pipeOut: 'Oriented parts',
     accent: '#ff8fa3',
     story: [
-      'OrientationNet checks 8 possible rotations for D1.',
-      'The cathode bar (k) faces ground—reverse pulses get blocked.',
-      'Forward current flows from anode (a) to cathode (k).'
+      'OrientationNet checks each of the 4 cropped components from YOLO26m.',
+      'Directed parts check 4 cardinal directions (up, right, down, left); resistors check 2 axes.',
+      'D1 locks Down (cathode k at bottom)—blocking reverse and conducting forward.'
     ],
-    highlights: ['8 orientation states', '97.62% val accuracy', 'Anode a → Cathode k'],
+    highlights: ['4 cardinal directions (↑ → ↓ ←)', '2 resistor axes (horiz / vert)', '97.62% val accuracy'],
     detail:
-      'Supports 29 component types with up to 8 orientation states each (1,393/1,427 validation accuracy). Reversing anode and cathode flips the entire diode behavior.'
+      'Per orientation_v3/schema.json, diode, gnd, and battery_plates each have 4 direction states (right, down, left, up), and resistor has 2 axis states (horizontal, vertical). Validation accuracy 97.62% (1,393/1,427).'
   },
   {
     id: 'wire-trace',

@@ -74,17 +74,22 @@ try {
       await shot('step1-deskew')
     }
     if (i === 2) {
-      await setTimeline(23)
-      assert.equal(await page.locator('.story-picture .yolo-box').count(), 4)
-      await shot('step2-yolo')
+      await setTimeline(20.5)
+      assert.equal(await page.locator('.story-picture .ocr-box').count(), 4)
+      await shot('step2-ocr')
     }
     if (i === 3) {
-      await setTimeline(28.5)
-      assert.equal(await page.locator('.story-picture .ocr-box').count(), 4)
-      await shot('step3-ocr')
+      await setTimeline(29)
+      assert.equal(await page.locator('.story-picture .yolo-box').count(), 4)
+      await shot('step3-yolo')
+    }
+    if (i === 4) {
+      await setTimeline(37)
+      await page.getByText('ORIENTATIONNET V3 · 4 CARDINAL DIRECTIONS').waitFor()
+      await shot('step4-orientation')
     }
     if (i === 5) {
-      await setTimeline(46.5)
+      await setTimeline(45.5)
       assert.equal(await page.locator('.story-picture .pin-anchor').count(), 6)
       await click('Join wires at dot')
       await page.getByText('Junction Dot → 1 Merged Node').waitFor()
@@ -97,7 +102,7 @@ try {
       await shot('step6-netlist')
     }
     if (i === 7) {
-      await setTimeline(68.5)
+      await setTimeline(67.5)
       await page.getByText('CONTEXT PIPE (FROM STEP 1)').waitFor()
       await shot('step7-converge')
     }
