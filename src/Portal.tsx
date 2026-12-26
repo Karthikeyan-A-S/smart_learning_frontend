@@ -221,6 +221,51 @@ function TourLink() {
     )}
   </>
 }
+function AboutPipelineHero() {
+  const stages = [
+    ['1 · PDF Split', '#ffcf70'],
+    ['2 · OpenCV', '#63e6be'],
+    ['3 · YOLO + OCR', '#70d6ff'],
+    ['4 · Wire Trace', '#c7b5ff'],
+    ['5 · Netlist JSON', '#74ebca'],
+    ['6 · Lesson AI', '#b8b5ff'],
+    ['7 · ngspice', '#63e6be']
+  ] as const
+  return (
+    <div className="about-pipeline-hero">
+      <div className="about-pipeline-top">
+        <div>
+          <span className="about-pipeline-kicker">Interactive Pipeline Walkthrough</span>
+          <h3>From printed PDF flowchart to live circuit lab</h3>
+        </div>
+        <TourLink />
+      </div>
+      <svg className="about-pipeline-preview" viewBox="0 0 920 138" aria-hidden="true">
+        {/* Top Context Bus Pipe */}
+        <path d="M76 58 V18 Q76 12 84 12 H738 Q746 12 746 18 V58" fill="none" stroke="#28425c" strokeWidth="6" />
+        <path d="M76 58 V18 Q76 12 84 12 H738 Q746 12 746 18 V58" fill="none" stroke="#ffcf70" strokeWidth="2.2" strokeDasharray="6 6" className="about-pipe-flow" />
+        <rect x="320" y="3" width="180" height="18" rx="9" fill="#172434" stroke="#ffcf70" strokeOpacity="0.6" />
+        <text x="410" y="15" textAnchor="middle" fill="#ffcf70" fontSize="9.5" fontWeight="800">AIM → CONTEXT PIPE → LESSON AI</text>
+        {/* Main Horizontal Pipe */}
+        <line x1="76" y1="68" x2="846" y2="68" stroke="#1e354d" strokeWidth="10" strokeLinecap="round" />
+        <line x1="76" y1="68" x2="846" y2="68" stroke="#63e6be" strokeWidth="3.5" strokeDasharray="8 9" className="about-pipe-flow" />
+        {/* Reference Sidetrack */}
+        <path d="M76 80 V116 Q76 124 84 124 H182" fill="none" stroke="#4d647c" strokeWidth="2.2" strokeDasharray="4 4" />
+        <text x="190" y="128" fill="#8ea6be" fontSize="10.5" fontWeight="700">Tables &amp; printed curves kept separate</text>
+        {stages.map(([label, color], i) => {
+          const x = 76 + i * 128
+          return (
+            <g key={label} transform={`translate(${x} 68)`}>
+              <circle r="13" fill="#0c1b29" stroke={color} strokeWidth="2.5" />
+              <circle r="5" fill={color} />
+              <text y="28" textAnchor="middle" fill="#dce8f4" fontSize="11" fontWeight="700">{label}</text>
+            </g>
+          )
+        })}
+      </svg>
+    </div>
+  )
+}
 function About({showTour=true}) {
   return (
     <div className="about-lab">
@@ -228,7 +273,7 @@ function About({showTour=true}) {
         Smart Learning is an electronics lab where a PDF manual becomes a course of interactive experiments.
         Each lesson connects the theory to a circuit you can run and a graph you can explore.
       </p>
-      {showTour && <TourLink />}
+      {showTour && <AboutPipelineHero />}
       <h3>Inside the lab</h3>
       <p>Follow a diagram from the manual into a working circuit. Review detected pins and wiring,
         compare a printed graph with simulated results and explore how component values affect the readings.</p>

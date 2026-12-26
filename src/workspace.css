@@ -440,16 +440,65 @@
   font-size: 14px;
 }
 .about-lab {
-  max-width: 75ch;
+  max-width: 1120px;
   line-height: 1.7;
   color: #425b71;
 }
 .about-lab h3 {
   margin: 20px 0 4px;
   color: #245a80;
+  max-width: 72ch;
 }
 .about-lab p {
   margin: 10px 0;
+  max-width: 72ch;
+}
+.about-pipeline-hero {
+  margin: 18px 0 24px;
+  padding: 20px 24px 18px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 85% 20%, rgba(99, 230, 190, 0.14), transparent 55%),
+    linear-gradient(145deg, #07131e 0%, #0d2133 100%);
+  border: 1px solid #26425c;
+  color: #f0f6fc;
+  box-shadow: 0 12px 32px rgba(8, 19, 30, 0.18);
+}
+.about-pipeline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.about-pipeline-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: #63e6be;
+}
+.about-pipeline-hero h3 {
+  margin: 4px 0 0;
+  color: #ffffff !important;
+  font-size: 20px;
+}
+.about-pipeline-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .about-pipe-flow {
+    animation: aboutPipeFlow 1.1s linear infinite;
+  }
+}
+@keyframes aboutPipeFlow {
+  to {
+    stroke-dashoffset: -17;
+  }
 }
 .delete-course {
   display: inline-flex;
