@@ -38,8 +38,20 @@ export default function Story({ step, progress, advanced, start, compare }: Stor
     if (progress === 0) start()
   }
 
+  const prevScene = scenes[Math.max(0, step - 1)]
+  const nextScene = scenes[Math.min(scenes.length - 1, step + 1)]
+
   return (
-    <div className="story" style={{ '--accent': scene.accent } as React.CSSProperties}>
+    <div
+      className="story"
+      style={
+        {
+          '--accent': scene.accent,
+          '--prev-accent': prevScene.accent,
+          '--next-accent': nextScene.accent
+        } as React.CSSProperties
+      }
+    >
       <div className="story-grid" />
       <div className="story-aura" />
 

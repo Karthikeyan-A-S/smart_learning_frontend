@@ -22,16 +22,20 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
     <div className="pipe-spine" role="region" aria-label="Pipeline flow progress">
       <svg className="pipe-spine-svg" viewBox={`0 0 ${TOTAL_W} 88`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <linearGradient id="pipeCoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#f5b963" />
-            <stop offset="40%" stopColor="#2dd4bf" />
-            <stop offset="75%" stopColor="#a78bfa" />
+          <linearGradient id="pipeCoreGrad" gradientUnits="userSpaceOnUse" x1={NODE_X[0]} y1="0" x2={NODE_X[8]} y2="0">
+            <stop offset="0%" stopColor="#e5a94e" />
+            <stop offset="14%" stopColor="#2dd4bf" />
+            <stop offset="28%" stopColor="#22d3ee" />
+            <stop offset="42%" stopColor="#38bdf8" />
+            <stop offset="56%" stopColor="#818cf8" />
+            <stop offset="70%" stopColor="#a78bfa" />
+            <stop offset="84%" stopColor="#2dd4bf" />
             <stop offset="100%" stopColor="#2dd4bf" />
           </linearGradient>
           <linearGradient id="pipeShellV" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#1e2d42" />
-            <stop offset="50%" stopColor="#314764" />
-            <stop offset="100%" stopColor="#131e2e" />
+            <stop offset="0%" className="art-stop-pipe-a" />
+            <stop offset="50%" className="art-stop-pipe-b" />
+            <stop offset="100%" className="art-stop-pipe-c" />
           </linearGradient>
           <filter id="pipeGlow" x="-30%" y="-60%" width="160%" height="220%">
             <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -51,9 +55,9 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
         />
         <path
           d={`M${NODE_X[0]} ${PIPE_Y - 11} V${BUS_Y + 8} Q${NODE_X[0]} ${BUS_Y} ${NODE_X[0] + 10} ${BUS_Y} H${NODE_X[7] - 10} Q${NODE_X[7]} ${BUS_Y} ${NODE_X[7]} ${BUS_Y + 8} V${PIPE_Y - 11}`}
-          stroke="#f5b963"
-          strokeOpacity={step === 0 && progress < 0.35 ? 0.14 : 0.78}
-          strokeWidth="1.8"
+          stroke="#e5a94e"
+          strokeOpacity={step === 0 && progress < 0.35 ? 0.16 : 0.85}
+          strokeWidth="1.9"
           fill="none"
           pathLength="1"
           strokeDasharray="1"
@@ -86,9 +90,9 @@ export default function PipelineTrack({ step, progress, onSelect }: Props) {
                 y1={PIPE_Y}
                 x2={x2}
                 y2={PIPE_Y}
-                stroke={done ? 'url(#pipeCoreGrad)' : scenes[i].accent}
-                strokeOpacity={done ? 0.9 : transferring ? 0.8 : 0.14}
-                strokeWidth="2.6"
+                stroke="url(#pipeCoreGrad)"
+                strokeOpacity={done ? 0.92 : transferring ? 0.86 : 0.18}
+                strokeWidth="2.8"
               />
               {(done || transferring) && (
                 <line

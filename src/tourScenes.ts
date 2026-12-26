@@ -23,7 +23,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'PDF · Flowchart split',
     duration: 6.5,
     pipeOut: 'Circuit image',
-    accent: '#f5b963',
+    accent: '#e5a94e',
     story: [
       'Open Diode characteristics.pdf to page 1.',
       'The page splits cleanly into PDF Text, Circuit Images, and Graph Images.',
@@ -59,7 +59,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'CRAFT + PARSeq · RapidOCR',
     duration: 6,
     pipeOut: 'Texts + mask',
-    accent: '#f5b963',
+    accent: '#22d3ee',
     story: [
       'CRAFT spots all 4 text regions across the whole paper in a single pass.',
       'PARSeq & RapidOCR decode V1, 5 V, D1, and convert 1 kΩ to 1000 Ω.',
@@ -95,7 +95,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'OrientationNet v3 · MobileNetV3',
     duration: 6.5,
     pipeOut: 'Oriented parts',
-    accent: '#fb7185',
+    accent: '#818cf8',
     story: [
       'OrientationNet inspects all 4 crops from YOLO26m.',
       'V1 locks Up (+ top), R1 locks Horizontal, G1 locks Down, and D1 locks Down.',
