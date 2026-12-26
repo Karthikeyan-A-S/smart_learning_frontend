@@ -128,7 +128,7 @@ try {
 
   await page.route('**/simulation.worker-*.js', route => route.abort(), { times: 1 })
   await open()
-  await click('Try circuit ↗')
+  await page.getByRole('tab', { name: /Live Lab/ }).click()
   await click('Solver unavailable · Retry')
   assert.equal(await reading.textContent(), '4.356 mA')
   await click('Close walkthrough')
@@ -145,7 +145,7 @@ try {
     if (i === 1) await shot('upload')
     await page.locator('.drop-source-pdf').dragTo(page.locator('.drop-intake-box'))
     await click('Pause')
-    await click('Wiring')
+    await page.getByRole('tab', { name: /Wire Trace/ }).click()
     await click('Join wires at dot')
     await click('Advanced')
     if (i === 1) await shot('wiring')

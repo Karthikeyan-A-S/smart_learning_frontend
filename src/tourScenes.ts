@@ -23,7 +23,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'PDF · Flowchart split',
     duration: 6.5,
     pipeOut: 'Circuit image',
-    accent: '#e5a94e',
+    accent: '#d19442',
     story: [
       'Open Diode characteristics.pdf to page 1.',
       'The page splits cleanly into PDF Text, Circuit Images, and Graph Images.',
@@ -41,7 +41,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'OpenCV · 4-step preprocessing',
     duration: 10.5,
     pipeOut: 'Clean paper',
-    accent: '#2dd4bf',
+    accent: '#2b9e8a',
     story: [
       'Convert the tilted crop to grayscale and stretch 1–99% intensity contrast.',
       'Connected components spot and erase isolated dust speckles on the paper.',
@@ -59,7 +59,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'CRAFT + PARSeq · RapidOCR',
     duration: 6,
     pipeOut: 'Texts + mask',
-    accent: '#22d3ee',
+    accent: '#3b9dc2',
     story: [
       'CRAFT spots all 4 text regions across the whole paper in a single pass.',
       'PARSeq & RapidOCR decode V1, 5 V, D1, and convert 1 kΩ to 1000 Ω.',
@@ -77,7 +77,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'YOLO26m · 29 classes',
     duration: 6,
     pipeOut: '4 component crops',
-    accent: '#38bdf8',
+    accent: '#4f8fe8',
     story: [
       'YOLO26m detects every component in one forward pass on the clean image.',
       'Tight boxes lock onto voltage, resistor, gnd, and diode simultaneously.',
@@ -95,7 +95,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'OrientationNet v3 · MobileNetV3',
     duration: 6.5,
     pipeOut: 'Oriented parts',
-    accent: '#818cf8',
+    accent: '#7679e0',
     story: [
       'OrientationNet inspects all 4 crops from YOLO26m.',
       'V1 locks Up (+ top), R1 locks Horizontal, G1 locks Down, and D1 locks Down.',
@@ -113,7 +113,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'scikit-image · Topology',
     duration: 12,
     pipeOut: 'Nodes N1, N2, GND',
-    accent: '#a78bfa',
+    accent: '#8b7cf6',
     story: [
       'Apply text mask, remove all 4 symbol bodies keeping 7 pin anchors, and erode wires to 1 px.',
       'Color flood-fill traces uninterrupted nets: N1, N2, and Ground (G1.a).',
@@ -131,7 +131,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'Circuit v1 · Netlist',
     duration: 9,
     pipeOut: 'Circuit v1 JSON',
-    accent: '#2dd4bf',
+    accent: '#2b9e8a',
     story: [
       'Detected parts and units stream into structured JSON objects.',
       'Pin pairs link V1.a → R1.a and R1.b → D1.a across node N2.',
@@ -149,7 +149,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'LLM · Gemini or GPT-OSS',
     duration: 11.5,
     pipeOut: 'Verified lesson',
-    accent: '#a78bfa',
+    accent: '#8b7cf6',
     story: [
       'The Context Pipe carrying the PDF Aim merges with the Netlist Pipe!',
       'An LLM streams 8 structured lesson fields tied to real circuit controls.',
@@ -167,7 +167,7 @@ export const scenes: readonly SceneSpec[] = [
     method: 'Live ngspice · DC sweep',
     duration: 0,
     pipeOut: 'Interactive lab',
-    accent: '#2dd4bf',
+    accent: '#2b9e8a',
     story: [
       'Drag Supply V1 from 0 to 5 V and watch current wake up past the ~0.7 V knee.',
       'Double R1 resistance and see how the resistor limits series current.',

@@ -2,18 +2,18 @@ import React from 'react'
 import { example } from './diode'
 import { scenes } from './tourScenes'
 
-const MINT = '#2dd4bf'
-const MINT_INK = '#0d9488'
-const GOLD = '#e5a94e'
-const GOLD_INK = '#b45309'
-const LILAC = '#a78bfa'
+const MINT = '#2b9e8a'
+const MINT_INK = '#0f766e'
+const GOLD = '#d19442'
+const GOLD_INK = '#a16207'
+const LILAC = '#8b7cf6'
 const LILAC_INK = '#6d28d9'
-const INDIGO = '#818cf8'
-const SKY = '#38bdf8'
-const SKY_INK = '#0284c7'
-const ROSE = '#fb7185'
+const INDIGO = '#7679e0'
+const SKY = '#4f8fe8'
+const SKY_INK = '#1d4ed8'
+const ROSE = '#d96b84'
 const PAPER = '#fbfaf6'
-const INK = '#0f172a'
+const INK = '#18181b'
 
 const WIRE_PATHS = ['M110 172V85H250', 'M390 85H520V158', 'M520 212V295H110V198']
 const NODE_COLORS = [GOLD, LILAC, MINT]
@@ -195,67 +195,60 @@ function PipeFrame({ step, progress, children }: { step: number; progress: numbe
           <stop offset="50%" className="art-stop-pipe-b" />
           <stop offset="100%" className="art-stop-pipe-c" />
         </linearGradient>
-        {/* Seamless Conduit Color Merge Gradients */}
-        <linearGradient id="pipeInBlend" x1="0%" y1="0%" x2="100%" y2="0%">
+        {/* Seamless Conduit Color Merge Gradients (userSpaceOnUse so horizontal/vertical lines never degenerate) */}
+        <linearGradient id="pipeInBlend" gradientUnits="userSpaceOnUse" x1="0" y1="220" x2="104" y2="220">
           <stop offset="0%" stopColor={prevAccent} />
           <stop offset="100%" stopColor={accent} />
         </linearGradient>
-        <linearGradient id="pipeOutBlend" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id="pipeOutBlend" gradientUnits="userSpaceOnUse" x1="856" y1="220" x2="960" y2="220">
           <stop offset="0%" stopColor={step === 0 ? MINT : accent} />
           <stop offset="100%" stopColor={nextAccent} />
         </linearGradient>
-        <linearGradient id="chamberRimBlend" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={prevAccent} stopOpacity="0.24" />
-          <stop offset="50%" stopColor={accent} stopOpacity="0.45" />
-          <stop offset="100%" stopColor={nextAccent} stopOpacity="0.24" />
+        <linearGradient id="chamberRimBlend" gradientUnits="userSpaceOnUse" x1="140" y1="17" x2="820" y2="17">
+          <stop offset="0%" stopColor={prevAccent} stopOpacity="0.22" />
+          <stop offset="50%" stopColor={accent} stopOpacity="0.42" />
+          <stop offset="100%" stopColor={nextAccent} stopOpacity="0.22" />
         </linearGradient>
         <radialGradient id="stageSpotlight" cx="50%" cy="32%" r="68%">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.09" />
+          <stop offset="0%" stopColor={accent} stopOpacity="0.06" />
           <stop offset="100%" stopColor={accent} stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="stageLeftBloom" cx="0%" cy="50%" r="48%">
-          <stop offset="0%" stopColor={prevAccent} stopOpacity="0.1" />
+        <radialGradient id="stageLeftBloom" cx="0%" cy="50%" r="45%">
+          <stop offset="0%" stopColor={prevAccent} stopOpacity="0.07" />
           <stop offset="100%" stopColor={prevAccent} stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="stageRightBloom" cx="100%" cy="50%" r="48%">
-          <stop offset="0%" stopColor={nextAccent} stopOpacity="0.1" />
+        <radialGradient id="stageRightBloom" cx="100%" cy="50%" r="45%">
+          <stop offset="0%" stopColor={nextAccent} stopOpacity="0.07" />
           <stop offset="100%" stopColor={nextAccent} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="loupeGlass" cx="45%" cy="38%" r="62%">
-          <stop offset="0%" stopColor="#17253b" />
-          <stop offset="100%" stopColor="#070d18" />
+          <stop offset="0%" stopColor="#162033" />
+          <stop offset="100%" stopColor="#080c14" />
         </radialGradient>
         <filter id="paperShadow" x="-12%" y="-12%" width="128%" height="132%">
-          <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#0f172a" floodOpacity="0.16" />
-        </filter>
-        <filter id="softGlow" x="-45%" y="-45%" width="190%" height="190%">
-          <feGaussianBlur stdDeviation="3" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
+          <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#0f172a" floodOpacity="0.14" />
         </filter>
       </defs>
 
-      {/* Main Unified Glass Studio Chamber (x: 104..856 leaves generous room for side conduits) */}
+      {/* Main Unified Studio Chamber (x: 104..856) */}
       <rect x="104" y="16" width="752" height="408" rx="22" fill="url(#chamberGrad)" filter="url(#paperShadow)" />
       <rect x="104" y="16" width="752" height="408" rx="22" fill="url(#stageSpotlight)" />
       {hasIn && <rect x="104" y="16" width="752" height="408" rx="22" fill="url(#stageLeftBloom)" />}
       {hasOut && <rect x="104" y="16" width="752" height="408" rx="22" fill="url(#stageRightBloom)" />}
       <rect x="104.5" y="16.5" width="751" height="407" rx="21.5" fill="none" className="art-chamber-rim" />
-      <line x1="140" y1="17" x2="820" y2="17" stroke="url(#chamberRimBlend)" strokeWidth="1.6" />
+      <line x1="140" y1="17" x2="820" y2="17" stroke="url(#chamberRimBlend)" strokeWidth="1.5" />
 
       {/* Left Incoming Chromatic Conduit Coupling */}
       {hasIn && (
         <g>
           <rect x="0" y="212" width="104" height="16" fill="url(#pipeShellGrad)" />
-          <line x1="0" y1="220" x2="104" y2="220" stroke="url(#pipeInBlend)" strokeOpacity="0.82" strokeWidth="4.6" />
-          <line x1="4" y1="220" x2="96" y2="220" className="pipe-flow-dashes" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.8" />
+          <line x1="0" y1="220" x2="104" y2="220" stroke="url(#pipeInBlend)" strokeOpacity="0.88" strokeWidth="4.4" />
+          <line x1="4" y1="220" x2="96" y2="220" className="pipe-flow-dashes" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.6" />
           <rect x="96" y="205" width="10" height="30" rx="4" className="art-flange" strokeWidth="1" />
           {enterT < 1 && (
-            <g transform={`translate(${packetInX} 220)`} filter="url(#softGlow)">
-              <rect x="-10" y="-5" width="20" height="10" rx="5" fill={prevAccent} />
-              <circle r="2.8" fill="#ffffff" />
+            <g transform={`translate(${packetInX} 220)`}>
+              <rect x="-10" y="-5" width="20" height="10" rx="5" fill={prevAccent} stroke="#ffffff" strokeOpacity="0.75" strokeWidth="0.9" />
+              <circle r="2.4" fill="#ffffff" />
             </g>
           )}
         </g>
@@ -265,7 +258,7 @@ function PipeFrame({ step, progress, children }: { step: number; progress: numbe
       {hasOut && (
         <g>
           <rect x="856" y="212" width="104" height="16" fill="url(#pipeShellGrad)" />
-          <line x1="856" y1="220" x2="960" y2="220" stroke="url(#pipeOutBlend)" strokeOpacity={exitT > 0 ? 0.95 : 0.68} strokeWidth="4.6" />
+          <line x1="856" y1="220" x2="960" y2="220" stroke="url(#pipeOutBlend)" strokeOpacity={exitT > 0 ? 0.95 : 0.72} strokeWidth="4.4" />
           <line
             x1="864"
             y1="220"
@@ -273,14 +266,14 @@ function PipeFrame({ step, progress, children }: { step: number; progress: numbe
             y2="220"
             className="pipe-flow-dashes"
             stroke="#ffffff"
-            strokeOpacity={exitT > 0 ? 0.92 : 0.45}
-            strokeWidth="1.8"
+            strokeOpacity={exitT > 0 ? 0.9 : 0.5}
+            strokeWidth="1.6"
           />
           <rect x="854" y="205" width="10" height="30" rx="4" className="art-flange" strokeWidth="1" />
           {exitT > 0 && (
-            <g transform={`translate(${packetOutX} 220)`} filter="url(#softGlow)">
-              <rect x="-10" y="-5" width="20" height="10" rx="5" fill={step === 0 ? MINT : accent} />
-              <circle r="2.8" fill="#ffffff" />
+            <g transform={`translate(${packetOutX} 220)`}>
+              <rect x="-10" y="-5" width="20" height="10" rx="5" fill={step === 0 ? MINT : accent} stroke="#ffffff" strokeOpacity="0.75" strokeWidth="0.9" />
+              <circle r="2.4" fill="#ffffff" />
             </g>
           )}
           {/* Positioned cleanly over the right conduit without overlapping the chamber rim */}
@@ -308,19 +301,23 @@ function ScenePdfSplit({ p }: { p: number }) {
   return (
     <g>
       <defs>
-        <linearGradient id="splitTrunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#94a3b8" />
+        <linearGradient id="splitTrunkGrad" gradientUnits="userSpaceOnUse" x1="316" y1="220" x2="358" y2="220">
+          <stop offset="0%" stopColor="#64748b" />
           <stop offset="100%" stopColor={MINT} />
         </linearGradient>
-        <linearGradient id="splitTopGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+        <linearGradient id="splitTopGrad" gradientUnits="userSpaceOnUse" x1="400" y1="191" x2="514" y2="75">
           <stop offset="0%" stopColor={MINT} />
           <stop offset="100%" stopColor={GOLD} />
         </linearGradient>
-        <linearGradient id="splitMidGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id="splitMidGrad" gradientUnits="userSpaceOnUse" x1="442" y1="220" x2="518" y2="220">
           <stop offset="0%" stopColor={MINT} />
-          <stop offset="100%" stopColor="#14b8a6" />
+          <stop offset="100%" stopColor={MINT} />
         </linearGradient>
-        <linearGradient id="splitBotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id="splitExitGrad" gradientUnits="userSpaceOnUse" x1="818" y1="220" x2="856" y2="220">
+          <stop offset="0%" stopColor={MINT} />
+          <stop offset="100%" stopColor="#2b9e8a" />
+        </linearGradient>
+        <linearGradient id="splitBotGrad" gradientUnits="userSpaceOnUse" x1="400" y1="249" x2="514" y2="364">
           <stop offset="0%" stopColor={MINT} stopOpacity="0.65" />
           <stop offset="100%" stopColor="#64748b" stopOpacity="0.85" />
         </linearGradient>
@@ -333,12 +330,12 @@ function ScenePdfSplit({ p }: { p: number }) {
         <text x="14" y="27" fill={INK} className="svg-doc-title">Diode characteristics</text>
         <text x="160" y="27" fill="#64748b" fontSize="11" fontWeight="650">p. 1</text>
 
-        {/* 1. PDF Text region (Champagne Gold tint) */}
-        <rect x="13" y="42" width="166" height="44" rx="8" fill={GOLD} fillOpacity="0.14" stroke={GOLD} strokeOpacity="0.6" strokeWidth="1.2" />
+        {/* 1. PDF Text region (Warm Brass tint) */}
+        <rect x="13" y="42" width="166" height="44" rx="8" fill={GOLD} fillOpacity="0.14" stroke={GOLD} strokeOpacity="0.58" strokeWidth="1.2" />
         <path d="M23 58h128M23 72h96" stroke="#64748b" strokeWidth="4.2" strokeLinecap="round" />
 
-        {/* 2. Circuit diagram region (Emerald Mint tint -> blends right) */}
-        <rect x="13" y="96" width="166" height="136" rx="9" fill="#ecfdf5" stroke={MINT} strokeOpacity="0.72" strokeWidth="1.3" />
+        {/* 2. Circuit diagram region (Viridian Sage tint) */}
+        <rect x="13" y="96" width="166" height="136" rx="9" fill="#f0faf7" stroke={MINT} strokeOpacity="0.72" strokeWidth="1.3" />
         <g transform="translate(18 102) scale(0.235)">
           <Schematic print />
         </g>
@@ -351,17 +348,22 @@ function ScenePdfSplit({ p }: { p: number }) {
         <path d="M34 254v48h124 M40 296q72 0 102 -38" stroke="#475569" strokeWidth="2.1" fill="none" />
       </g>
 
-      {/* Smooth Chromatic Trunk into Flowchart Diamond */}
-      <path d="M316 220H358" stroke="url(#splitTrunkGrad)" strokeWidth="3.2" strokeLinecap="round" />
+      {/* Connector 1: Explicit Solid + Flowing Trunk from PDF Page Box (316,220) -> SPLIT Diamond (358,220) */}
+      <path d="M316 220 H358" stroke="url(#splitTrunkGrad)" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M318 220 H354" className="pipe-flow-dashes" stroke="#ffffff" strokeOpacity="0.65" strokeWidth="1.6" />
+      <circle cx="316" cy="220" r="4" fill="#64748b" stroke="#ffffff" strokeWidth="1.2" />
+      <polygon points="357,220 350,215.5 350,224.5" fill={MINT} />
+
       <g transform={`translate(400 220) scale(${0.86 + 0.14 * openT})`} filter="url(#paperShadow)">
-        <polygon points="0,-29 42,0 0,29 -42,0" fill="url(#cardSurfaceGrad)" stroke={MINT} strokeWidth="1.6" />
+        <polygon points="0,-33 47,0 0,33 -47,0" fill={MINT} fillOpacity="0.09" />
+        <polygon points="0,-28 41,0 0,28 -41,0" fill="url(#cardSurfaceGrad)" stroke={MINT} strokeWidth="1.6" />
         <text y="-2" textAnchor="middle" className="art-ink" fontSize="11" fontWeight="760" letterSpacing="0.8">SPLIT</text>
         <text y="11" textAnchor="middle" className="art-mint" fontSize="9.5" fontWeight="700">PDF</text>
       </g>
 
-      {/* Branch 1 (TOP): Color-Merged Cubic Curve Mint -> Gold -> Context Pipe */}
+      {/* Branch 1 (TOP): Color-Merged Cubic Curve Viridian -> Brass -> Context Pipe */}
       <path
-        d="M400 191 C400 94, 424 75, 514 75"
+        d="M400 192 C400 94, 424 75, 514 75"
         fill="none"
         stroke="url(#splitTopGrad)"
         strokeOpacity="0.9"
@@ -379,14 +381,13 @@ function ScenePdfSplit({ p }: { p: number }) {
         <text x="82" y="30" className="flow-card-kicker art-gold">1 · PDF TEXT</text>
         <text x="82" y="51" className="flow-card-title art-ink">Aim &amp; Instructions</text>
         <text x="82" y="67" className="flow-card-sub art-muted">Routed to Context Pipe ↗</text>
-        {/* Amber optical riser up to top spine */}
         <path d="M150 0V-18" stroke={GOLD} strokeWidth="3.2" />
         <polygon points="150,-23 144,-14 156,-14" fill={GOLD} />
       </g>
 
-      {/* Branch 2 (CENTER): Emerald Conduit -> Extracted White Paper Circuit */}
+      {/* Connector 2: Crisp Flowing Line from SPLIT Diamond (441,220) -> 2 · CIRCUIT IMAGES (518,220) */}
       <path
-        d="M442 220 H518"
+        d="M441 220 H518"
         fill="none"
         stroke="url(#splitMidGrad)"
         strokeWidth="3.8"
@@ -394,8 +395,14 @@ function ScenePdfSplit({ p }: { p: number }) {
         strokeDasharray="1"
         strokeDashoffset={1 - splitT}
       />
+      {splitT > 0.25 && (
+        <path d="M445 220 H512" className="pipe-flow-dashes" stroke="#ffffff" strokeOpacity="0.72" strokeWidth="1.6" />
+      )}
+      <circle cx="442" cy="220" r="3.5" fill={MINT} />
+      <polygon points="517,220 510,215.5 510,224.5" fill={MINT} opacity={0.25 + 0.75 * splitT} />
+
       <g transform={`translate(518 ${146 + (1 - cardT) * 6})`} opacity={0.18 + 0.82 * cardT} filter="url(#paperShadow)">
-        <rect width="300" height="148" rx="15" fill="url(#cardSurfaceGrad)" stroke={MINT} strokeOpacity="0.5" strokeWidth="1.4" />
+        <rect width="300" height="148" rx="15" fill="url(#cardSurfaceGrad)" stroke={MINT} strokeOpacity="0.52" strokeWidth="1.4" />
         <text x="16" y="24" className="flow-card-kicker art-mint">2 · CIRCUIT IMAGES → NEXT PIPELINE</text>
         <rect x="14" y="34" width="272" height="100" rx="10" fill="#ffffff" stroke="rgba(15,23,42,0.08)" />
         <g transform="translate(60 36) scale(0.295)">
@@ -403,11 +410,11 @@ function ScenePdfSplit({ p }: { p: number }) {
         </g>
       </g>
 
-      {/* Direct Color-Merged Pipe Join from Circuit Card to Outgoing Clean Scan Conduit */}
+      {/* Direct Color-Merged Pipe Join from Circuit Card (818) -> Outgoing Conduit (856) */}
       <rect x="818" y="213" width="38" height="14" fill="url(#pipeShellGrad)" />
-      <line x1="818" y1="220" x2="856" y2="220" stroke="url(#splitMidGrad)" strokeWidth="4.4" opacity={0.25 + 0.75 * pipeJoinT} />
+      <line x1="818" y1="220" x2="856" y2="220" stroke="url(#splitExitGrad)" strokeWidth="4.4" opacity={0.38 + 0.62 * pipeJoinT} />
       {pipeJoinT > 0.05 && (
-        <line x1="820" y1="220" x2="854" y2="220" className="pipe-flow-dashes" stroke="#ffffff" strokeWidth="1.8" strokeOpacity={pipeJoinT} />
+        <line x1="820" y1="220" x2="854" y2="220" className="pipe-flow-dashes" stroke="#ffffff" strokeWidth="1.7" strokeOpacity={pipeJoinT} />
       )}
 
       {/* Branch 3 (BOTTOM): Smooth Dashed Blend -> Graph Images */}
@@ -878,7 +885,7 @@ function ScenePolarity({ p }: { p: number }) {
                   <text x="81" y="42" fill={MINT_INK} stroke="none" fontSize="12" fontWeight="800">a</text>
                   <text x="83" y="114" fill={GOLD_INK} stroke="none" fontSize="12" fontWeight="800">k</text>
                   {pulseT > 0 && (
-                    <circle cx="68" cy={30 + ((pulseT * 1.4) % 1) * 92} r="5.5" fill={MINT} stroke="#071522" strokeWidth="1.5" filter="url(#softGlow)" />
+                    <circle cx="68" cy={30 + ((pulseT * 1.4) % 1) * 92} r="5.2" fill={MINT} stroke="#071522" strokeWidth="1.5" />
                   )}
                 </>
               )}
@@ -998,16 +1005,18 @@ function SceneWireTrace({ p, joinDot }: { p: number; joinDot?: boolean }) {
           <circle
             cx={-62 + ((p * 250) % 124)}
             cy={joined ? 0 : Math.abs(-62 + ((p * 250) % 124)) < 18 ? -16 : 0}
-            r="5"
+            r="4.8"
             fill={joined ? MINT : GOLD}
-            filter="url(#softGlow)"
+            stroke="#ffffff"
+            strokeOpacity="0.8"
+            strokeWidth="1.1"
           />
-          <circle cx="0" cy={-62 + ((p * 210 + 55) % 124)} r="5" fill={MINT} filter="url(#softGlow)" />
+          <circle cx="0" cy={-62 + ((p * 210 + 55) % 124)} r="4.8" fill={MINT} stroke="#ffffff" strokeOpacity="0.8" strokeWidth="1.1" />
 
           {joined ? (
             <>
-              <circle r="16" fill={MINT} fillOpacity="0.22" />
-              <circle r="9.5" fill={MINT} stroke="#ffffff" strokeWidth="1.8" filter="url(#softGlow)" />
+              <circle r="15" fill={MINT} fillOpacity="0.2" />
+              <circle r="8.5" fill={MINT} stroke="#ffffff" strokeWidth="1.8" />
             </>
           ) : (
             <circle r="22" fill="none" stroke={GOLD} strokeOpacity="0.65" strokeWidth="1.6" strokeDasharray="4 4" />
@@ -1135,11 +1144,11 @@ function SceneLessonConverge({ p }: { p: number }) {
   return (
     <g>
       <defs>
-        <linearGradient id="mergeTopVert" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id="mergeTopVert" gradientUnits="userSpaceOnUse" x1="214" y1="16" x2="214" y2="196">
           <stop offset="0%" stopColor={GOLD} />
           <stop offset="100%" stopColor={LILAC} />
         </linearGradient>
-        <linearGradient id="mergeBotVert" x1="0%" y1="100%" x2="0%" y2="0%">
+        <linearGradient id="mergeBotVert" gradientUnits="userSpaceOnUse" x1="214" y1="262" x2="214" y2="228">
           <stop offset="0%" stopColor={MINT} />
           <stop offset="100%" stopColor={LILAC} />
         </linearGradient>
@@ -1163,8 +1172,9 @@ function SceneLessonConverge({ p }: { p: number }) {
 
       <path d="M214 164 V196" stroke="url(#mergeTopVert)" strokeWidth="4" />
       <path d="M214 260 V228" stroke="url(#mergeBotVert)" strokeWidth="4" />
-      <g transform={`translate(214 212) scale(${0.88 + 0.16 * mergeT})`} filter="url(#softGlow)">
-        <circle r="30" fill="#181633" stroke={LILAC} strokeWidth="2.2" />
+      <g transform={`translate(214 212) scale(${0.88 + 0.16 * mergeT})`}>
+        <circle r="35" fill={LILAC} fillOpacity="0.12" />
+        <circle r="29" fill="#18162c" stroke={LILAC} strokeWidth="2" />
         <text y="-2" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="750">LLM</text>
         <text y="11" textAnchor="middle" fill={LILAC} fontSize="9.5" fontWeight="700">MERGE</text>
       </g>

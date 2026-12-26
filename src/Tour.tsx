@@ -3,7 +3,7 @@ import { Maximize, Minimize, Pause, Play, RotateCcw, SkipBack, SkipForward, X } 
 import LiveDiode from './LiveDiode'
 import PipelineTrack from './PipelineTrack'
 import Story from './Story'
-import { chapters, scenes } from './tourScenes'
+import { scenes } from './tourScenes'
 import './tour.css'
 
 const last = scenes.length - 1
@@ -241,21 +241,6 @@ export default function Tour({ close }: { close: () => void }) {
               ))}
             </select>
           </div>
-          <nav aria-label="Tour chapters">
-            {chapters.map((name, i) => (
-              <button
-                key={name}
-                type="button"
-                aria-current={scene.chapter === i ? 'step' : undefined}
-                onClick={() => go(scenes.findIndex(s => s.chapter === i))}
-              >
-                {name}
-              </button>
-            ))}
-            <button type="button" onClick={() => go(last)}>
-              Try circuit ↗
-            </button>
-          </nav>
         </footer>
       </div>
     </dialog>
