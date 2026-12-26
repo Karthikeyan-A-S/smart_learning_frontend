@@ -50,6 +50,7 @@ interface SchematicProps {
   highlight?: 'parts' | 'wires' | 'probe' | null
   currentMa?: number
   inkColor?: string
+  wireColor?: string
 }
 
 function Schematic({
@@ -65,9 +66,10 @@ function Schematic({
   r = 1000,
   highlight = null,
   currentMa = 0,
-  inkColor = INK
+  inkColor = INK,
+  wireColor
 }: SchematicProps) {
-  const baseStroke = print ? inkColor : MINT
+  const baseStroke = print ? inkColor : wireColor ?? MINT
   const activeParts = highlight === 'parts'
   const activeWires = highlight === 'wires'
   const activeProbe = highlight === 'probe'
@@ -80,7 +82,7 @@ function Schematic({
         const dim = highlight && !activeWires ? 0.42 : 1
         return (
           <g key={d} opacity={dim}>
-            <path d={d} stroke={nodes ? '#3b4e68' : baseStroke} strokeWidth={wireWidth} />
+            <path d={d} stroke={wireColor ?? (nodes ? '#3b4e68' : baseStroke)} strokeWidth={wireWidth} />
             {nodes && nodeT > 0 && (
               <path
                 d={d}
@@ -124,14 +126,14 @@ function Schematic({
       {(showGround || !print) && (
         <path
           d="M315 295v20m-23 0h46m-38 9h30m-22 9h14"
-          stroke={nodes ? MINT : baseStroke}
+          stroke={nodes && nodeProgress > 0.72 ? MINT : baseStroke}
           strokeDasharray={ghostMode && hideSymbols > 0.2 ? '4 4' : undefined}
           opacity={hideSymbols > 0 ? 1 - hideSymbols * (ghostMode ? 0.76 : 1) : showGround ? 1 : 0.88}
         />
       )}
 
       {/* Labels */}
-      <g opacity={1 - hideLabels} fill={print ? inkColor : '#eef4fb'} stroke="none" textAnchor="middle" className="svg-label">
+      <g opacity={1 - hideLabels} fill={print ? inkColor : wireColor ?? '#eef4fb'} stroke="none" textAnchor="middle" className="svg-label">
         <text x="65" y="146">V1</text>
         <text x="65" y="232">{v} V</text>
         <text x="320" y="46" fill={activeParts ? GOLD : undefined}>
@@ -924,39 +926,66 @@ function ScenePolarity({ p }: { p: number }) {
   )
 }
 
-/* Stage 6: Wire Skeleton + 7-Pin Flood-Fill + Machined Optical Crossing Loupe */
+/* Stage 6: Preprocess (Invert White→Black bg + White fg & Mask Text) → Cut Symbols + 1px Skeleton → 7-Pin Flood-Fill + Loupe */
 function SceneWireTrace({ p, joinDot }: { p: number; joinDot?: boolean }) {
-  const erodeT = smooth(ramp(p, 0.08, 0.36))
-  const floodT = smooth(ramp(p, 0.36, 0.72))
+  const invertT = smooth(ramp(p, 0.04, 0.22))
+  const maskT = smooth(ramp(p, 0.06, 0.22))
+  const cutT = ramp(p, 0.22, 0.34)
+  const erodeT = smooth(ramp(p, 0.28, 0.5))
+  const floodT = smooth(ramp(p, 0.48, 0.8))
   const joined = joinDot !== undefined ? joinDot : p > 0.76
-  const wireThickness = 14 * (1 - erodeT) + 2.2
+
+  // Preprocess color inversion: White paper (#ffffff) + Black ink (#18181b) -> Black binary mask (#06080d) + White foreground (#ffffff)
+  const bgValR = Math.round(255 - 249 * invertT)
+  const bgValG = Math.round(255 - 247 * invertT)
+  const bgValB = Math.round(255 - 242 * invertT)
+  const fgValR = Math.round(24 + 231 * invertT)
+  const fgValG = Math.round(24 + 231 * invertT)
+  const fgValB = Math.round(27 + 228 * invertT)
+  const maskBg = `rgb(${bgValR}, ${bgValG}, ${bgValB})`
+  const maskFg = `rgb(${fgValR}, ${fgValG}, ${fgValB})`
+
+  const wireThickness = 11 * (1 - erodeT) + 2
+  const phaseLabel =
+    p < 0.25
+      ? 'Preprocess: Invert white bg → black bg + white ink (text masked)'
+      : p < 0.54
+        ? 'Skeletonize: Cut 4 symbols (7 pins) → thin white ink to 1 px'
+        : 'Trace: Flood-fill 1 px white skeleton (incl. G1.a) → N1, N2, GND'
+  const stageBadge = invertT < 0.5 ? 'WHITE BG · BLACK INK' : p < 0.54 ? 'BLACK BG · WHITE 1px' : 'BLACK BG + NODES'
 
   return (
     <g>
-      {/* Left: Card + Smoked Optical Substrate Well */}
+      {/* Left: Card + Inverting Binary Mask Viewport */}
       <g filter="url(#paperShadow)">
         <rect x="122" y="42" width="428" height="354" rx="16" fill="url(#cardSurfaceGrad)" className="art-card-rim" />
-        <text x="142" y="68" className="art-lilac" fontSize="11" fontWeight="760" letterSpacing="0.9">
-          BINARY SKELETON &amp; 7-PIN TOPOLOGY
+        <text x="138" y="66" className="art-lilac" fontSize="10.5" fontWeight="760" letterSpacing="0.8">
+          PREPROCESS &amp; SKELETONIZE
         </text>
-        <rect x="136" y="78" width="400" height="270" rx="12" fill="#0b1220" stroke="rgba(148,163,184,0.2)" />
+        <rect x="376" y="52" width="160" height="20" rx="10" fill={invertT > 0.4 ? '#090c12' : '#f4f4f5'} stroke={LILAC} strokeOpacity="0.45" />
+        <text x="456" y="65.5" textAnchor="middle" fill={invertT > 0.4 ? '#ffffff' : '#18181b'} fontSize="8.8" fontWeight="740" letterSpacing="0.3">
+          {stageBadge}
+        </text>
+        <rect x="136" y="78" width="400" height="270" rx="12" fill={maskBg} stroke="rgba(148,163,184,0.28)" strokeWidth="1.2" />
       </g>
 
       <g transform="translate(132 76) scale(0.71)">
         <Schematic
-          hideLabels={1}
-          hideSymbols={ramp(p, 0.02, 0.14)}
+          hideLabels={maskT}
+          hideSymbols={cutT}
           ghostMode
+          wireColor={maskFg}
+          inkColor={maskFg}
           wireWidth={wireThickness}
           nodes={floodT > 0.02}
           nodeProgress={floodT}
           showGround
         />
-        {/* 7 Precision Double-Ring Pin Anchors (including Ground G1.a) */}
+        {/* 7 Precision Pin Anchors preserved around erased symbol bodies (including Ground G1.a) */}
         {PINS.map(([x, y], i) => (
-          <g key={i}>
-            <circle className="pin-anchor" cx={x} cy={y} r="7" fill={GOLD} stroke="#0b1322" strokeWidth="2.5" />
-            <circle cx={x} cy={y} r="2.2" fill="#0b1322" />
+          <g key={i} opacity={Math.max(0.15, cutT)}>
+            <circle className="pin-anchor" cx={x} cy={y} r="7" fill={GOLD} stroke="#07090e" strokeWidth="2.4" />
+            <circle cx={x} cy={y} r="2.2" fill="#07090e" />
           </g>
         ))}
         {floodT > 0.78 && (
@@ -965,9 +994,9 @@ function SceneWireTrace({ p, joinDot }: { p: number; joinDot?: boolean }) {
       </g>
 
       <g transform="translate(336 372)">
-        <rect x="-170" y="-13" width="340" height="26" rx="13" className="art-pill-bg" />
-        <text y="4" textAnchor="middle" className="art-lilac" fontSize="11.2" fontWeight="700">
-          {floodT < 0.05 ? '1. Erase 4 symbols (keep 7 pins) → 1 px skeleton' : '2. Flood-fill 7 pins → N1, N2, GND (G1.a)'}
+        <rect x="-192" y="-13" width="384" height="26" rx="13" className="art-pill-bg" />
+        <text y="4" textAnchor="middle" className="art-lilac" fontSize="10.8" fontWeight="700">
+          {phaseLabel}
         </text>
       </g>
 

@@ -109,19 +109,19 @@ export const scenes: readonly SceneSpec[] = [
     id: 'wire-trace',
     chapter: 2,
     shortLabel: 'Wire Trace',
-    title: 'Erase symbols, keep 7 pins & trace nodes',
-    method: 'scikit-image · Topology',
+    title: 'Invert to black bg, skeletonize & trace',
+    method: 'OpenCV Binary Inv · skimage.skeletonize',
     duration: 12,
     pipeOut: 'Nodes N1, N2, GND',
     accent: '#8b7cf6',
     story: [
-      'Apply text mask, remove all 4 symbol bodies keeping 7 pin anchors, and erode wires to 1 px.',
-      'Color flood-fill traces uninterrupted nets: N1, N2, and Ground (G1.a).',
-      'Check wire crossings: a dot welds two wires into one shared node.'
+      'Preprocess for skeletonization: invert white bg + black ink to black bg + white foreground & mask text.',
+      'Erase all 4 symbol bodies keeping 7 pin anchors, then thin white ink into a 1 px skeleton.',
+      'Flood-fill the white skeleton into N1, N2, and GND (G1.a) and check crossings.'
     ],
-    highlights: ['7 pin anchors (incl. G1.a)', 'Flood-fill N1 · N2 · GND', 'Bridge vs. Junction check'],
+    highlights: ['Black bg · White foreground', '1 px white skeleton', '7 pins → N1 · N2 · GND'],
     detail:
-      'cut_symbols() saves contacts around all 4 components (including Ground pin G1.a) before erasing every symbol body. Skeletonization thins wires to 1 px, and topology traces N1, N2, GND and crossing dots.'
+      'Before skeletonization, vision.ink() runs cv2.THRESH_BINARY_INV | Otsu and applies text_mask so wires become white (255) on a black (0) background. cut_symbols() saves all 7 pin contacts (including G1.a) before skeletonize() thins wires to 1 px and topology checks crossings.'
   },
   {
     id: 'build-netlist',
