@@ -372,7 +372,7 @@ export default function Portal({ Tools }) {
   return <Workspace me={auth.user} Tools={Tools} onProfile={(user) => setAuth({ ...auth, user })} />;
 }
 
-const defaultWidth = 238;
+const defaultWidth = 216;
 const minWidth = 210;
 function SidebarDivider() {
   const divider = useRef<HTMLDivElement>(null);

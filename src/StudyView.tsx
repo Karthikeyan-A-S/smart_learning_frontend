@@ -88,6 +88,9 @@ function Toolbar({ editor }) {
   );
 }
 
+const alignment = (block) => block.align || (block.tone === 'intro' ? 'left' : 'justify');
+// Preserve saved size keys while showing the actual reading size in the ribbon.
+const readingSizes = new Map([[16, 14], [18, 15], [20, 16], [22, 17], [24, 18], [28, 20], [32, 24]]);
 export function textBlock(heading = '', nodes: any[] = [{ type: 'paragraph' }], x = 0, w = 12) {
   return { id: crypto.randomUUID(), heading, nodes, x, w, h: 0, size: 18 };
 }
@@ -162,7 +165,7 @@ function Tile({ b, index, total, patch, move, preview, busy, children, chosen, p
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
     const grid = ref.current.parentElement.parentElement;
-    const unit = (grid.clientWidth + 16) / 12;
+    const unit = (grid.clientWidth + parseFloat(getComputedStyle(grid).columnGap)) / 12;
     const sx = event.clientX,
       sy = event.clientY,
       base = ref.current.offsetHeight;
@@ -242,12 +245,12 @@ function Tile({ b, index, total, patch, move, preview, busy, children, chosen, p
         style={
           {
             minHeight: b.h || undefined,
-            '--alignment': b.align || 'justify',
+            '--alignment': alignment(b),
             '--paper': b.paper,
             '--letters': b.letters,
             '--original-ink': b.letters,
             backgroundColor: b.paper,
-            '--reading': b.size + 'px',
+            '--reading': (readingSizes.get(b.size) ?? 15) + 'px',
             '--visual': b.h ? Math.max(160, b.h - 160) + 'px' : 'auto',
           } as React.CSSProperties
         }
@@ -302,7 +305,7 @@ export default function StudyView({
     function arrange() {
       const next = Array(12).fill(0);
       const heights = tiles.map((t) =>
-        Math.ceil((t.firstElementChild.getBoundingClientRect().height + 16) / 8),
+        Math.ceil((t.firstElementChild.getBoundingClientRect().height + 12) / 8),
       );
       tiles.forEach((tile, i) => {
         const { x, w, y } = blocks[i];
@@ -472,22 +475,22 @@ export default function StudyView({
                           />
                           <select
                             aria-label="Font size"
-                            value={b.size}
-                            onChange={(e) => patch({ size: +e.target.value })}
+                            value={readingSizes.get(b.size) ?? 15}
+                            onChange={(e) => patch({ size: +e.target.selectedOptions[0].dataset.size })}
                           >
-                            {[16, 18, 20, 22, 24, 28, 32].map((n) => (
-                              <option key={n} value={n}>
-                                {n} px
+                            {Array.from(readingSizes, ([n, pixels]) => (
+                              <option key={n} value={pixels} data-size={n}>
+                                {pixels} px
                               </option>
                             ))}
                           </select>
                           <button
                             type="button"
-                            title={b.align === 'left' ? 'Justify text' : 'Align left'}
-                            aria-label={b.align === 'left' ? 'Justify text' : 'Align left'}
-                            onClick={() => patch({ align: b.align === 'left' ? 'justify' : 'left' })}
+                            title={alignment(b) === 'left' ? 'Justify text' : 'Align left'}
+                            aria-label={alignment(b) === 'left' ? 'Justify text' : 'Align left'}
+                            onClick={() => patch({ align: alignment(b) === 'left' ? 'justify' : 'left' })}
                           >
-                            {b.align === 'left' ? <AlignLeft /> : <AlignJustify />}
+                            {alignment(b) === 'left' ? <AlignLeft /> : <AlignJustify />}
                           </button>
                         </>
                       )}
