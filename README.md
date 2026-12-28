@@ -1,6 +1,32 @@
 # Smart Learning
 
-Open http://127.0.0.1:5175. See the [backend setup guide](../backend/README.md) for first admin setup. For the bundled app run `npm.cmd run build` in frontend, then `.\.venv\Scripts\python.exe serve.py` in backend. Use the split development commands below when editing the UI.
+Smart Learning turns electronics lab manuals into interactive lessons. Teachers review extracted circuits and edit the lesson before students open a working simulation.
+
+[Try the standalone simulator](https://karthikeyan-a-s.github.io/fluxbench/) · [See how diagram recognition works](https://github.com/Karthikeyan-A-S/smart_learning_backend#how-a-diagram-becomes-a-circuit)
+
+## Inside the classroom
+
+These screenshots use sample accounts and a sample lesson on charging a capacitor.
+
+**1. Organize the lab.** Teachers can open the PDF library, manage classrooms and choose a course for an experiment.
+
+![Teacher dashboard with courses, classroom counts and a PDF library shortcut](docs/screenshots/dashboard.png)
+
+**2. Prepare an experiment.** The teacher can edit the question, place the circuit beside instructions and preview the lesson before publishing.
+
+![Lesson editor with the RC circuit, observation prompts and publishing controls](docs/screenshots/editor.png)
+
+**3. Make a prediction.** Students read the prompt and choose **Interact** to test what happens when they double the resistance.
+
+![Student lesson showing the schematic alongside instructions and a prediction prompt](docs/screenshots/student.png)
+
+**4. Check the result.** The graph shows the capacitor reaching 4.97 V after 5 ms. Change R1 from 1 to 2 kΩ in the Inspector and compare the curve at the same time.
+
+![Smart Learning workbench with the resistor selected and the simulated charging curve below](docs/screenshots/simulation.png)
+
+## Local setup
+
+Open http://127.0.0.1:5175. See the [backend setup guide](https://github.com/Karthikeyan-A-S/smart_learning_backend#classroom-application) for first admin setup. For the bundled app run `npm.cmd run build` in frontend, then `.\.venv\Scripts\python.exe serve.py` in backend. Use the split development commands below when editing the UI.
 
 ## Classroom flow
 
